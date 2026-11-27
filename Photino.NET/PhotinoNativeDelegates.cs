@@ -14,7 +14,21 @@ namespace Photino.NET;
 [UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Auto)] public delegate void CppMinimizedDelegate();
 [UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Auto)] public delegate void CppMovedDelegate(int x, int y);
 [UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Auto)] public delegate void CppWebMessageReceivedDelegate(string message);
-[UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Auto)] public delegate IntPtr CppWebResourceRequestedDelegate(string url, out int outNumBytes, out string outContentType);
+[UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Auto)] public delegate IntPtr CppWebResourceRequestedDelegate(string url, string requestHeaders);
+
+/// <summary>
+/// The answer to a custom scheme request, as the native side reads it: a status, the type, the other
+/// headers and the body in memory. Every pointer is allocated by this side and freed natively.
+/// </summary>
+[StructLayout(LayoutKind.Sequential)]
+internal struct CppWebResourceResponse
+{
+    public int StatusCode;
+    public IntPtr ContentType;
+    public IntPtr Headers;
+    public IntPtr Body;
+    public int BodyLength;
+}
 
 //These are sent in during the request
 [UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Auto)] public delegate int CppGetAllMonitorsDelegate(in NativeMonitor monitor);
