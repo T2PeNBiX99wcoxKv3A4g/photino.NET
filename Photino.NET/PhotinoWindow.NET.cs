@@ -2334,7 +2334,19 @@ public partial class PhotinoWindow
                 else if (IsMacOsPlatform)
                     Invoke(() => Photino_register_mac());
 
-                Invoke(() => _nativeInstance = Photino_ctor(ref _startupParameters));
+                var parametersSize = Marshal.SizeOf<PhotinoNativeParameters>();
+                var parameters = Marshal.AllocHGlobal(parametersSize);
+
+                try
+                {
+                    Marshal.StructureToPtr(_startupParameters, parameters, false);
+                    Invoke(() => _nativeInstance = Photino_ctor(parameters));
+                }
+                finally
+                {
+                    Marshal.DestroyStructure<PhotinoNativeParameters>(parameters);
+                    Marshal.FreeHGlobal(parameters);
+                }
             }
             catch (Exception ex)
             {

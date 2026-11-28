@@ -27,19 +27,19 @@ Photino is the lightest cross-platform framework. Compared to Electron, a Photin
 
 ## <span>Photino.</span>NET
 
-This project represents the .NET 6 wrapper for the Photino.Native project, which makes it available for all operating systems (Windows, macOS, Linux).
-This library is used for all the sample projects provided by Photino, which include Blazor, Vue.JS, Angular, React, or the basic HTML app: 
-https://github.com/tryphotino/photino.Samples
+This project is the managed wrapper for the Photino native ABI, which makes it available on
+Windows, macOS and Linux. The native half is `../photino.Native.rs`; this fork is consumed as a
+project or binary reference (for example through `build-and-copy`) and does not pull a
+`Photino.Native` NuGet package.
 
-If you made changes to the Photino.Native project, or added new features to it, you will likely need this repo to hook it all up and expose the new system calls to the .NET wrapper.
-In all other cases, you can just grab the nuget package for your projects:
-https://www.nuget.org/packages/Photino.NET
+If you add a system call to the native layer, this repo hooks it up and exposes it to managed code.
 
 ## How to build this repo
 
 If you want to build this library itself, you will need:
  * Windows 10+, Mac 10.15+, or Linux (Tested with Ubuntu 18.04+)
- * Make sure the Photino.Native Nuget package is added and up to date.
+ * The native layer built from `../photino.Native.rs` and copied beside the app, or through
+   `build-and-copy` below. The managed project no longer pulls a `Photino.Native` NuGet package.
 
 ## Build and copy
 

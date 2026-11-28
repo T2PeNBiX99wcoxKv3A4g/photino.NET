@@ -26,12 +26,15 @@ public partial class PhotinoWindow
     private static partial IntPtr Photino_register_mac();
 
 
-    //CTOR-DTOR    
-    //Not useful to use LibraryImport when passing a user-defined type.
-    //See https://stackoverflow.com/questions/77770231/libraryimport-the-type-is-not-supported-by-source-generated-p-invokes
-    [DllImport(DLL_NAME, CallingConvention = CallingConvention.Cdecl, SetLastError = true, CharSet = CharSet.Ansi)]
-    private static extern IntPtr Photino_ctor(ref PhotinoNativeParameters parameters);
-    //necessary? - [DllImport(DLL_NAME, CallingConvention = CallingConvention.Cdecl)] static extern void Photino_dtor(IntPtr instance);  
+    //CTOR-DTOR
+    //The parameter struct carries strings and delegates, so it is marshalled to native memory by the
+    //caller and passed as a pointer; source-generated interop only accepts blittable arguments.
+    [LibraryImport(DLL_NAME, SetLastError = true)]
+    [UnmanagedCallConv(CallConvs = new[]
+    {
+        typeof(CallConvCdecl)
+    })]
+    private static partial IntPtr Photino_ctor(IntPtr parameters);
 
 
     [LibraryImport(DLL_NAME, SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
