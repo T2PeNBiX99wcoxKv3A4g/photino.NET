@@ -2524,6 +2524,24 @@ public partial class PhotinoWindow
     }
 
     /// <summary>
+    /// Start resizing the window from an edge named the way an interface usually sends it:
+    /// "left", "right", "top", "bottom", "topleft", "topright", "bottomleft", "bottomright".
+    /// </summary>
+    /// <param name="edge">The edge/corner where the resizing should start; case and dashes are ignored.</param>
+    /// <exception cref="ApplicationException">
+    /// Thrown when the window is not initialized.
+    /// </exception>
+    public void StartResizing(string edge)
+    {
+        var name = (edge ?? "").Replace(" ", "").Replace("-", "").Replace("_", "");
+
+        if (!Enum.TryParse<PhotinoWindowHitTestCode>(name, true, out var hitTestCode))
+            throw new ArgumentException($"Unknown window edge '{edge}'.", nameof(edge));
+
+        StartResizing(hitTestCode);
+    }
+
+    /// <summary>
     /// Sends a native notification to the OS.
     /// Sometimes referred to as Toast notifications.
     /// </summary>
