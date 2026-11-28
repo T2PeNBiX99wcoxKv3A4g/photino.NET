@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text;
 
@@ -20,7 +21,7 @@ public sealed class PhotinoTrayMenuItem
 }
 
 /// <summary>
-/// The notification-area icon and its menu: Shell_NotifyIcon on Windows, GTK's status icon on Linux.
+///     The notification-area icon and its menu: Shell_NotifyIcon on Windows, GTK's status icon on Linux.
 /// </summary>
 /// <remarks>
 ///     There is one icon per process. <see cref="Show" /> creates it, or updates the one already
@@ -38,9 +39,9 @@ public static partial class PhotinoTray
     public static bool Visible { get; private set; }
 
     /// <summary>
-    /// Shows the icon, or replaces the tooltip, icon and menu of the one already shown.
-    /// <paramref name="clicked" /> runs when the icon itself is clicked (the menu is for the other
-    /// button).
+    ///     Shows the icon, or replaces the tooltip, icon and menu of the one already shown.
+    ///     <paramref name="clicked" /> runs when the icon itself is clicked (the menu is for the other
+    ///     button).
     /// </summary>
     /// <returns>True when the platform created the icon.</returns>
     public static bool Show(
@@ -119,7 +120,10 @@ public static partial class PhotinoTray
     }
 
     [LibraryImport("Photino.Native", StringMarshalling = StringMarshalling.Utf8)]
-    [UnmanagedCallConv(CallConvs = new Type[] { typeof(System.Runtime.CompilerServices.CallConvCdecl) })]
+    [UnmanagedCallConv(CallConvs = new[]
+    {
+        typeof(CallConvCdecl)
+    })]
     private static partial byte Photino_SetTrayIcon(
         IntPtr instance,
         string tooltip,
@@ -128,6 +132,9 @@ public static partial class PhotinoTray
         IntPtr callback);
 
     [LibraryImport("Photino.Native", StringMarshalling = StringMarshalling.Utf8)]
-    [UnmanagedCallConv(CallConvs = new Type[] { typeof(System.Runtime.CompilerServices.CallConvCdecl) })]
+    [UnmanagedCallConv(CallConvs = new[]
+    {
+        typeof(CallConvCdecl)
+    })]
     private static partial void Photino_RemoveTrayIcon(IntPtr instance);
 }

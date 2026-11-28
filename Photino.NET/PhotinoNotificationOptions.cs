@@ -1,12 +1,8 @@
-using System.Reflection;
-using System.Runtime.InteropServices;
-using System.Text;
-
 namespace Photino.NET;
 
 /// <summary>
-/// What a notification can carry beyond its title and body: the action a click reports, the button
-/// that reports it, an image, and a small attribution line.
+///     What a notification can carry beyond its title and body: the action a click reports, the button
+///     that reports it, an image, and a small attribution line.
 /// </summary>
 /// <remarks>
 ///     Image and attribution are shown on Windows; the button and the attribution are ignored by the

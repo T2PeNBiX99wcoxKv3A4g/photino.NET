@@ -1,9 +1,8 @@
-
 namespace Photino.NET;
 
 /// <summary>
-/// Native notifications: a Windows toast or the desktop's own service on Linux, with the action a
-/// click reports back.
+///     Native notifications: a Windows toast or the desktop's own service on Linux, with the action a
+///     click reports back.
 /// </summary>
 /// <remarks>
 ///     <para>
@@ -165,7 +164,7 @@ public static class PhotinoNotifications
         }
 
         // Show is called outside the lock: a handler may raise another notification.
-        Show(new PhotinoNotification
+        Show(new()
         {
             Title = title,
             Body = message,

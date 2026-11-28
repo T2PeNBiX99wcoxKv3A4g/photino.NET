@@ -5,16 +5,47 @@ namespace Photino.NET;
 
 public partial class PhotinoWindow
 {
+    public delegate bool NetClosingDelegate(object sender, EventArgs e);
+
+
+    // Schemes are answered through one process-wide handler. The constructor callback is kept for
+    // the C++ library, which has no richer export.
+
+    public delegate Stream NetCustomSchemeDelegate(object sender, string scheme, string url, out string contentType);
+
+    /// <summary>
+    ///     Answers one request for one of the app's own schemes with everything an HTTP response has:
+    ///     the method and body of the request, and the status, headers and body of the answer. One
+    ///     handler can serve a whole interface — pages, scripts and API calls — without a local server.
+    /// </summary>
+    /// <remarks>
+    ///     Returning null leaves the request open; <see cref="PhotinoWindow.ReplyResource" /> answers it
+    ///     later, from any thread. That is what keeps a slow call from holding the browser's thread.
+    /// </remarks>
+    public delegate PhotinoResourceResponse? NetResourceHandler(
+        object sender, ulong requestId, string method, string url, string requestHeaders,
+        ReadOnlyMemory<byte> body);
+
+    /// <summary>The delegate the native side calls; it must outlive every window.</summary>
+    private static CppResourceRequestedDelegate? _resourceRequested;
+
+    private static bool _resourceHandlerInstalled;
+    internal Dictionary<string, NetCustomSchemeDelegate> CustomSchemes = new();
+
+    internal Dictionary<string, NetResourceHandler> ResourceHandlers = new();
+
     //FLUENT EVENT HANDLER REGISTRATION
     public event EventHandler<Point> WindowLocationChanged;
 
     /// <summary>
-    /// Registers user-defined handler methods to receive callbacks from the native window when its location changes.
+    ///     Registers user-defined handler methods to receive callbacks from the native window when its location changes.
     /// </summary>
     /// <returns>
-    /// Returns the current <see cref="PhotinoWindow"/> instance.
+    ///     Returns the current <see cref="PhotinoWindow" /> instance.
     /// </returns>
-    /// <param name="handler"><see cref="EventHandler"/></param>
+    /// <param name="handler">
+    ///     <see cref="EventHandler" />
+    /// </param>
     public PhotinoWindow RegisterLocationChangedHandler(EventHandler<Point> handler)
     {
         WindowLocationChanged += handler;
@@ -22,7 +53,7 @@ public partial class PhotinoWindow
     }
 
     /// <summary>
-    /// Invokes registered user-defined handler methods when the native window's location changes.
+    ///     Invokes registered user-defined handler methods when the native window's location changes.
     /// </summary>
     /// <param name="left">Position from left in pixels</param>
     /// <param name="top">Position from top in pixels</param>
@@ -33,13 +64,16 @@ public partial class PhotinoWindow
     }
 
     public event EventHandler<Size> WindowSizeChanged;
+
     /// <summary>
-    /// Registers user-defined handler methods to receive callbacks from the native window when its size changes.
+    ///     Registers user-defined handler methods to receive callbacks from the native window when its size changes.
     /// </summary>
     /// <returns>
-    /// Returns the current <see cref="PhotinoWindow"/> instance.
+    ///     Returns the current <see cref="PhotinoWindow" /> instance.
     /// </returns>
-    /// <param name="handler"><see cref="EventHandler"/></param>
+    /// <param name="handler">
+    ///     <see cref="EventHandler" />
+    /// </param>
     public PhotinoWindow RegisterSizeChangedHandler(EventHandler<Size> handler)
     {
         WindowSizeChanged += handler;
@@ -47,7 +81,7 @@ public partial class PhotinoWindow
     }
 
     /// <summary>
-    /// Invokes registered user-defined handler methods when the native window's size changes.
+    ///     Invokes registered user-defined handler methods when the native window's size changes.
     /// </summary>
     internal void OnSizeChanged(int width, int height)
     {
@@ -58,12 +92,15 @@ public partial class PhotinoWindow
     public event EventHandler WindowFocusIn;
 
     /// <summary>
-    /// Registers registered user-defined handler methods to receive callbacks from the native window when it is focused in.
+    ///     Registers registered user-defined handler methods to receive callbacks from the native window when it is focused
+    ///     in.
     /// </summary>
     /// <returns>
-    /// Returns the current <see cref="PhotinoWindow"/> instance.
+    ///     Returns the current <see cref="PhotinoWindow" /> instance.
     /// </returns>
-    /// <param name="handler"><see cref="EventHandler"/></param>
+    /// <param name="handler">
+    ///     <see cref="EventHandler" />
+    /// </param>
     public PhotinoWindow RegisterFocusInHandler(EventHandler handler)
     {
         WindowFocusIn += handler;
@@ -71,7 +108,7 @@ public partial class PhotinoWindow
     }
 
     /// <summary>
-    /// Invokes registered user-defined handler methods when the native window focuses in.
+    ///     Invokes registered user-defined handler methods when the native window focuses in.
     /// </summary>
     internal void OnFocusIn()
     {
@@ -81,12 +118,14 @@ public partial class PhotinoWindow
     public event EventHandler WindowMaximized;
 
     /// <summary>
-    /// Registers user-defined handler methods to receive callbacks from the native window when it is maximized.
+    ///     Registers user-defined handler methods to receive callbacks from the native window when it is maximized.
     /// </summary>
     /// <returns>
-    /// Returns the current <see cref="PhotinoWindow"/> instance.
+    ///     Returns the current <see cref="PhotinoWindow" /> instance.
     /// </returns>
-    /// <param name="handler"><see cref="EventHandler"/></param>
+    /// <param name="handler">
+    ///     <see cref="EventHandler" />
+    /// </param>
     public PhotinoWindow RegisterMaximizedHandler(EventHandler handler)
     {
         WindowMaximized += handler;
@@ -94,7 +133,7 @@ public partial class PhotinoWindow
     }
 
     /// <summary>
-    /// Invokes registered user-defined handler methods when the native window is maximized.
+    ///     Invokes registered user-defined handler methods when the native window is maximized.
     /// </summary>
     internal void OnMaximized()
     {
@@ -102,13 +141,16 @@ public partial class PhotinoWindow
     }
 
     public event EventHandler WindowRestored;
+
     /// <summary>
-    /// Registers user-defined handler methods to receive callbacks from the native window when it is restored.
+    ///     Registers user-defined handler methods to receive callbacks from the native window when it is restored.
     /// </summary>
     /// <returns>
-    /// Returns the current <see cref="PhotinoWindow"/> instance.
+    ///     Returns the current <see cref="PhotinoWindow" /> instance.
     /// </returns>
-    /// <param name="handler"><see cref="EventHandler"/></param>
+    /// <param name="handler">
+    ///     <see cref="EventHandler" />
+    /// </param>
     public PhotinoWindow RegisterRestoredHandler(EventHandler handler)
     {
         WindowRestored += handler;
@@ -116,7 +158,7 @@ public partial class PhotinoWindow
     }
 
     /// <summary>
-    /// Invokes registered user-defined handler methods when the native window is restored.
+    ///     Invokes registered user-defined handler methods when the native window is restored.
     /// </summary>
     internal void OnRestored()
     {
@@ -126,12 +168,15 @@ public partial class PhotinoWindow
     public event EventHandler WindowFocusOut;
 
     /// <summary>
-    /// Registers registered user-defined handler methods to receive callbacks from the native window when it is focused out.
+    ///     Registers registered user-defined handler methods to receive callbacks from the native window when it is focused
+    ///     out.
     /// </summary>
     /// <returns>
-    /// Returns the current <see cref="PhotinoWindow"/> instance.
+    ///     Returns the current <see cref="PhotinoWindow" /> instance.
     /// </returns>
-    /// <param name="handler"><see cref="EventHandler"/></param>
+    /// <param name="handler">
+    ///     <see cref="EventHandler" />
+    /// </param>
     public PhotinoWindow RegisterFocusOutHandler(EventHandler handler)
     {
         WindowFocusOut += handler;
@@ -139,7 +184,7 @@ public partial class PhotinoWindow
     }
 
     /// <summary>
-    /// Invokes registered user-defined handler methods when the native window focuses out.
+    ///     Invokes registered user-defined handler methods when the native window focuses out.
     /// </summary>
     internal void OnFocusOut()
     {
@@ -149,12 +194,14 @@ public partial class PhotinoWindow
     public event EventHandler WindowMinimized;
 
     /// <summary>
-    /// Registers user-defined handler methods to receive callbacks from the native window when it is minimized.
+    ///     Registers user-defined handler methods to receive callbacks from the native window when it is minimized.
     /// </summary>
     /// <returns>
-    /// Returns the current <see cref="PhotinoWindow"/> instance.
+    ///     Returns the current <see cref="PhotinoWindow" /> instance.
     /// </returns>
-    /// <param name="handler"><see cref="EventHandler"/></param>
+    /// <param name="handler">
+    ///     <see cref="EventHandler" />
+    /// </param>
     public PhotinoWindow RegisterMinimizedHandler(EventHandler handler)
     {
         WindowMinimized += handler;
@@ -162,7 +209,7 @@ public partial class PhotinoWindow
     }
 
     /// <summary>
-    /// Invokes registered user-defined handler methods when the native window is minimized.
+    ///     Invokes registered user-defined handler methods when the native window is minimized.
     /// </summary>
     internal void OnMinimized()
     {
@@ -172,15 +219,17 @@ public partial class PhotinoWindow
     public event EventHandler<string> WebMessageReceived;
 
     /// <summary>
-    /// Registers user-defined handler methods to receive callbacks from the native window when it sends a message.
+    ///     Registers user-defined handler methods to receive callbacks from the native window when it sends a message.
     /// </summary>
     /// <returns>
-    /// Returns the current <see cref="PhotinoWindow"/> instance.
+    ///     Returns the current <see cref="PhotinoWindow" /> instance.
     /// </returns>
     /// <remarks>
-    /// Messages can be sent from JavaScript via <code>window.external.sendMessage(message)</code>
+    ///     Messages can be sent from JavaScript via <code>window.external.sendMessage(message)</code>
     /// </remarks>
-    /// <param name="handler"><see cref="EventHandler"/></param>
+    /// <param name="handler">
+    ///     <see cref="EventHandler" />
+    /// </param>
     public PhotinoWindow RegisterWebMessageReceivedHandler(EventHandler<string> handler)
     {
         WebMessageReceived += handler;
@@ -188,7 +237,7 @@ public partial class PhotinoWindow
     }
 
     /// <summary>
-    /// Invokes registered user-defined handler methods when the native window sends a message.
+    ///     Invokes registered user-defined handler methods when the native window sends a message.
     /// </summary>
     internal void OnWebMessageReceived(string message)
     {
@@ -201,12 +250,14 @@ public partial class PhotinoWindow
     public event EventHandler<PopupRequestedEventArgs> PopupRequested;
 
     /// <summary>
-    /// Registers user-defined handler methods to receive callbacks when the browser requests a popup or new window.
+    ///     Registers user-defined handler methods to receive callbacks when the browser requests a popup or new window.
     /// </summary>
     /// <returns>
-    /// Returns the current <see cref="PhotinoWindow"/> instance.
+    ///     Returns the current <see cref="PhotinoWindow" /> instance.
     /// </returns>
-    /// <param name="handler"><see cref="EventHandler{PopupRequestedEventArgs}"/></param>
+    /// <param name="handler">
+    ///     <see cref="EventHandler{PopupRequestedEventArgs}" />
+    /// </param>
     public PhotinoWindow RegisterPopupRequestedHandler(EventHandler<PopupRequestedEventArgs> handler)
     {
         PopupRequested += handler;
@@ -214,7 +265,7 @@ public partial class PhotinoWindow
     }
 
     /// <summary>
-    /// Invokes registered user-defined handler methods when the browser requests a popup or new window.
+    ///     Invokes registered user-defined handler methods when the browser requests a popup or new window.
     /// </summary>
     internal byte OnPopupRequested(string url, string name, int x, int y, int width, int height)
     {
@@ -223,18 +274,19 @@ public partial class PhotinoWindow
         return (byte)(args.Handled ? 1 : 0);
     }
 
-    public delegate bool NetClosingDelegate(object sender, EventArgs e);
-
     public event NetClosingDelegate WindowClosing;
 
     /// <summary>
-    /// Registers user-defined handler methods to receive callbacks from the native window when the window is about to close.
-    /// Handler can return true to prevent the window from closing.
+    ///     Registers user-defined handler methods to receive callbacks from the native window when the window is about to
+    ///     close.
+    ///     Handler can return true to prevent the window from closing.
     /// </summary>
     /// <returns>
-    /// Returns the current <see cref="PhotinoWindow"/> instance.
+    ///     Returns the current <see cref="PhotinoWindow" /> instance.
     /// </returns>
-    /// <param name="handler"><see cref="NetClosingDelegate"/></param>
+    /// <param name="handler">
+    ///     <see cref="NetClosingDelegate" />
+    /// </param>
     public PhotinoWindow RegisterWindowClosingHandler(NetClosingDelegate handler)
     {
         WindowClosing += handler;
@@ -242,7 +294,7 @@ public partial class PhotinoWindow
     }
 
     /// <summary>
-    /// Invokes registered user-defined handler methods when the native window is about to close.
+    ///     Invokes registered user-defined handler methods when the native window is about to close.
     /// </summary>
     internal byte OnWindowClosing()
     {
@@ -258,12 +310,14 @@ public partial class PhotinoWindow
     public event EventHandler WindowCreating;
 
     /// <summary>
-    /// Registers user-defined handler methods to receive callbacks before the native window is created.
+    ///     Registers user-defined handler methods to receive callbacks before the native window is created.
     /// </summary>
     /// <returns>
-    /// Returns the current <see cref="PhotinoWindow"/> instance.
+    ///     Returns the current <see cref="PhotinoWindow" /> instance.
     /// </returns>
-    /// <param name="handler"><see cref="EventHandler"/></param>
+    /// <param name="handler">
+    ///     <see cref="EventHandler" />
+    /// </param>
     public PhotinoWindow RegisterWindowCreatingHandler(EventHandler handler)
     {
         WindowCreating += handler;
@@ -271,7 +325,7 @@ public partial class PhotinoWindow
     }
 
     /// <summary>
-    /// Invokes registered user-defined handler methods before the native window is created.
+    ///     Invokes registered user-defined handler methods before the native window is created.
     /// </summary>
     internal void OnWindowCreating()
     {
@@ -281,12 +335,14 @@ public partial class PhotinoWindow
     public event EventHandler WindowCreated;
 
     /// <summary>
-    /// Registers user-defined handler methods to receive callbacks after the native window is created.
+    ///     Registers user-defined handler methods to receive callbacks after the native window is created.
     /// </summary>
     /// <returns>
-    /// Returns the current <see cref="PhotinoWindow"/> instance.
+    ///     Returns the current <see cref="PhotinoWindow" /> instance.
     /// </returns>
-    /// <param name="handler"><see cref="EventHandler"/></param>
+    /// <param name="handler">
+    ///     <see cref="EventHandler" />
+    /// </param>
     public PhotinoWindow RegisterWindowCreatedHandler(EventHandler handler)
     {
         WindowCreated += handler;
@@ -294,41 +350,15 @@ public partial class PhotinoWindow
     }
 
     /// <summary>
-    /// Invokes registered user-defined handler methods after the native window is created.
+    ///     Invokes registered user-defined handler methods after the native window is created.
     /// </summary>
     internal void OnWindowCreated()
     {
         WindowCreated?.Invoke(this, null);
     }
 
-
-    // Schemes are answered through one process-wide handler. The constructor callback is kept for
-    // the C++ library, which has no richer export.
-
-    public delegate Stream NetCustomSchemeDelegate(object sender, string scheme, string url, out string contentType);
-    internal Dictionary<string, NetCustomSchemeDelegate> CustomSchemes = new();
-
     /// <summary>
-    /// Answers one request for one of the app's own schemes with everything an HTTP response has:
-    /// the method and body of the request, and the status, headers and body of the answer. One
-    /// handler can serve a whole interface — pages, scripts and API calls — without a local server.
-    /// </summary>
-    /// <remarks>
-    /// Returning null leaves the request open; <see cref="PhotinoWindow.ReplyResource" /> answers it
-    /// later, from any thread. That is what keeps a slow call from holding the browser's thread.
-    /// </remarks>
-    public delegate PhotinoResourceResponse? NetResourceHandler(
-        object sender, ulong requestId, string method, string url, string requestHeaders,
-        ReadOnlyMemory<byte> body);
-
-    internal Dictionary<string, NetResourceHandler> ResourceHandlers = new();
-
-    /// <summary>The delegate the native side calls; it must outlive every window.</summary>
-    private static CppResourceRequestedDelegate? _resourceRequested;
-    private static bool _resourceHandlerInstalled;
-
-    /// <summary>
-    /// Registers a handler for one of the app's own schemes that answers like an HTTP route.
+    ///     Registers a handler for one of the app's own schemes that answers like an HTTP route.
     /// </summary>
     /// <param name="scheme">The scheme, for example <c>yafm</c>.</param>
     /// <param name="handler">The handler that answers a request.</param>
@@ -339,25 +369,25 @@ public partial class PhotinoWindow
     }
 
     private PhotinoWindow RegisterCustomScheme(string scheme, NetCustomSchemeDelegate? handler,
-                                               NetResourceHandler? resourceHandler)
+        NetResourceHandler? resourceHandler)
     {
         if (string.IsNullOrWhiteSpace(scheme))
             throw new ArgumentException("A scheme must be provided. (for example 'app' or 'custom'");
 
         if (handler == null && resourceHandler == null)
-            throw new ArgumentException("A handler (method) with a signature matching NetCustomSchemeDelegate must be supplied.");
+            throw new ArgumentException(
+                "A handler (method) with a signature matching NetCustomSchemeDelegate must be supplied.");
 
         if (_nativeInstance == IntPtr.Zero)
         {
             if (!CustomSchemes.ContainsKey(scheme) && CustomSchemes.Count > 15)
-                throw new ApplicationException("No more than 16 custom schemes can be set prior to initialization. Additional handlers can be added after initialization.");
+                throw new ApplicationException(
+                    "No more than 16 custom schemes can be set prior to initialization. Additional handlers can be added after initialization.");
 
             CustomSchemes.TryAdd(scheme, null);
         }
         else
-        {
             Photino_AddCustomSchemeName(_nativeInstance, scheme);
-        }
 
         if (resourceHandler != null)
             ResourceHandlers[scheme] = resourceHandler;
@@ -368,8 +398,8 @@ public partial class PhotinoWindow
     }
 
     /// <summary>
-    /// Installs the native handler once. Called before the window exists, because a page served from
-    /// one of these schemes asks for it during the first navigation.
+    ///     Installs the native handler once. Called before the window exists, because a page served from
+    ///     one of these schemes asks for it during the first navigation.
     /// </summary>
     private void EnsureResourceHandler()
     {
@@ -392,7 +422,7 @@ public partial class PhotinoWindow
 
     /// <summary>Answers one scheme request, richer than the constructor's callback allows.</summary>
     private IntPtr OnResourceRequest(ulong requestId, string url, string method, string requestHeaders,
-                                     IntPtr body, nuint bodyLength)
+        IntPtr body, nuint bodyLength)
     {
         var colon = url.IndexOf(':');
 
@@ -421,7 +451,7 @@ public partial class PhotinoWindow
         var stream = legacy(this, scheme, url, out var contentType);
         return stream is null
             ? IntPtr.Zero
-            : Respond(new PhotinoResourceResponse
+            : Respond(new()
             {
                 Headers = $"Content-Type: {contentType}",
                 Body = stream
@@ -429,8 +459,8 @@ public partial class PhotinoWindow
     }
 
     /// <summary>
-    /// Copies one response into the record the native side reads and frees: the body from memory, or
-    /// the path of a file the native side streams.
+    ///     Copies one response into the record the native side reads and frees: the body from memory, or
+    ///     the path of a file the native side streams.
     /// </summary>
     private static IntPtr Respond(PhotinoResourceResponse response)
     {
@@ -468,8 +498,8 @@ public partial class PhotinoWindow
     }
 
     /// <summary>
-    /// Answers a scheme request that the handler left open. Call it from any thread with the id the
-    /// handler was given.
+    ///     Answers a scheme request that the handler left open. Call it from any thread with the id the
+    ///     handler was given.
     /// </summary>
     public static void ReplyResource(ulong requestId, PhotinoResourceResponse response)
     {
@@ -492,17 +522,21 @@ public partial class PhotinoWindow
     }
 
     /// <summary>
-    /// Registers user-defined custom schemes (other than 'http', 'https' and 'file') and handler methods to receive callbacks
-    /// when the native browser control encounters them.
+    ///     Registers user-defined custom schemes (other than 'http', 'https' and 'file') and handler methods to receive
+    ///     callbacks
+    ///     when the native browser control encounters them.
     /// </summary>
     /// <remarks>
-    /// Only 16 custom schemes can be registered before initialization. Additional handlers can be added after initialization.
+    ///     Only 16 custom schemes can be registered before initialization. Additional handlers can be added after
+    ///     initialization.
     /// </remarks>
     /// <returns>
-    /// Returns the current <see cref="PhotinoWindow"/> instance.
+    ///     Returns the current <see cref="PhotinoWindow" /> instance.
     /// </returns>
     /// <param name="scheme">The custom scheme</param>
-    /// <param name="handler"><see cref="EventHandler"/></param>
+    /// <param name="handler">
+    ///     <see cref="EventHandler" />
+    /// </param>
     /// <exception cref="ArgumentException">Thrown if no scheme or handler was provided</exception>
     /// <exception cref="ApplicationException">Thrown if more than 16 custom schemes were set</exception>
     public PhotinoWindow RegisterCustomSchemeHandler(string scheme, NetCustomSchemeDelegate handler)
@@ -511,24 +545,21 @@ public partial class PhotinoWindow
             throw new ArgumentException("A scheme must be provided. (for example 'app' or 'custom'");
 
         if (handler == null)
-            throw new ArgumentException("A handler (method) with a signature matching NetCustomSchemeDelegate must be supplied.");
+            throw new ArgumentException(
+                "A handler (method) with a signature matching NetCustomSchemeDelegate must be supplied.");
 
         scheme = scheme.ToLower();
 
         if (_nativeInstance == IntPtr.Zero)
         {
             if (CustomSchemes.Count > 15 && !CustomSchemes.ContainsKey(scheme))
-                throw new ApplicationException($"No more than 16 custom schemes can be set prior to initialization. Additional handlers can be added after initialization.");
-            else
-            {
-                if (!CustomSchemes.ContainsKey(scheme))
-                    CustomSchemes.Add(scheme, null);
-            }
+                throw new ApplicationException(
+                    "No more than 16 custom schemes can be set prior to initialization. Additional handlers can be added after initialization.");
+            if (!CustomSchemes.ContainsKey(scheme))
+                CustomSchemes.Add(scheme, null);
         }
         else
-        {
             Photino_AddCustomSchemeName(_nativeInstance, scheme);
-        }
 
         CustomSchemes[scheme] += handler;
 
@@ -536,18 +567,21 @@ public partial class PhotinoWindow
     }
 
     /// <summary>
-    /// Invokes registered user-defined handler methods for user-defined custom schemes (other than 'http','https', and 'file')
-    /// when the native browser control encounters them.
+    ///     Invokes registered user-defined handler methods for user-defined custom schemes (other than 'http','https', and
+    ///     'file')
+    ///     when the native browser control encounters them.
     /// </summary>
     /// <param name="url">URL of the Scheme</param>
     /// <param name="numBytes">Number of bytes of the response</param>
     /// <param name="contentType">Content type of the response</param>
-    /// <returns><see cref="IntPtr"/></returns>
+    /// <returns>
+    ///     <see cref="IntPtr" />
+    /// </returns>
     /// <exception cref="ApplicationException">
-    /// Thrown when the URL does not contain a colon.
+    ///     Thrown when the URL does not contain a colon.
     /// </exception>
     /// <exception cref="ApplicationException">
-    /// Thrown when no handler is registered.
+    ///     Thrown when no handler is registered.
     /// </exception>
     public IntPtr OnCustomScheme(string url, string requestHeaders)
     {
@@ -564,10 +598,8 @@ public partial class PhotinoWindow
         PhotinoResourceResponse? response;
 
         if (ResourceHandlers.TryGetValue(scheme, out var resource))
-        {
             // This path has no request id to answer later with, so only an immediate answer is used.
             response = resource.Invoke(this, 0, "GET", url, requestHeaders ?? "", ReadOnlyMemory<byte>.Empty);
-        }
         else if (CustomSchemes[scheme] is { } legacy)
         {
             var stream = legacy(this, scheme, url, out var contentType);

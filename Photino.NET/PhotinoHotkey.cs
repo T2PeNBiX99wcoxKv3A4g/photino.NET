@@ -1,10 +1,11 @@
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace Photino.NET;
 
 /// <summary>
-/// Global key combinations: RegisterHotKey on Windows, where the window's message queue delivers
-/// them. Linux and macOS report a combination as unavailable rather than pretending it works.
+///     Global key combinations: RegisterHotKey on Windows, where the window's message queue delivers
+///     them. Linux and macOS report a combination as unavailable rather than pretending it works.
 /// </summary>
 /// <remarks>
 ///     Register on the thread that owns the window. A combination is written "ctrl+alt+space",
@@ -17,8 +18,8 @@ public static partial class PhotinoHotkey
     private static readonly object Gate = new();
 
     /// <summary>
-    /// Registers <paramref name="combination"/> under <paramref name="id"/>, replacing whatever that
-    /// id held before. Returns false when the platform refuses it or another process already owns it.
+    ///     Registers <paramref name="combination" /> under <paramref name="id" />, replacing whatever that
+    ///     id held before. Returns false when the platform refuses it or another process already owns it.
     /// </summary>
     public static bool Register(int id, string combination, Action pressed)
     {
@@ -46,7 +47,7 @@ public static partial class PhotinoHotkey
         return true;
     }
 
-    /// <summary>Unregisters <paramref name="id"/>; nothing happens when it was never registered.</summary>
+    /// <summary>Unregisters <paramref name="id" />; nothing happens when it was never registered.</summary>
     public static void Unregister(int id)
     {
         Photino_UnregisterHotkey(IntPtr.Zero, id);
@@ -88,7 +89,10 @@ public static partial class PhotinoHotkey
     }
 
     [LibraryImport("Photino.Native", StringMarshalling = StringMarshalling.Utf8)]
-    [UnmanagedCallConv(CallConvs = new Type[] { typeof(System.Runtime.CompilerServices.CallConvCdecl) })]
+    [UnmanagedCallConv(CallConvs = new[]
+    {
+        typeof(CallConvCdecl)
+    })]
     private static partial byte Photino_RegisterHotkey(
         IntPtr instance,
         int id,
@@ -96,6 +100,9 @@ public static partial class PhotinoHotkey
         IntPtr callback);
 
     [LibraryImport("Photino.Native")]
-    [UnmanagedCallConv(CallConvs = new Type[] { typeof(System.Runtime.CompilerServices.CallConvCdecl) })]
+    [UnmanagedCallConv(CallConvs = new[]
+    {
+        typeof(CallConvCdecl)
+    })]
     private static partial void Photino_UnregisterHotkey(IntPtr instance, int id);
 }

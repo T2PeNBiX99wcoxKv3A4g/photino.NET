@@ -1,10 +1,10 @@
-using System.Runtime.InteropServices;
+using System.Text;
 
 namespace Photino.NET;
 
 /// <summary>
-/// One answer to a scheme request: the status, the headers, and either a body in memory or a file
-/// the native layer streams from disk.
+///     One answer to a scheme request: the status, the headers, and either a body in memory or a file
+///     the native layer streams from disk.
 /// </summary>
 /// <remarks>
 ///     A <see cref="FilePath" /> is handed to the browser as a stream, so a large file never passes
@@ -34,7 +34,7 @@ public sealed class PhotinoResourceResponse
         {
             StatusCode = statusCode,
             Headers = $"Content-Type: {contentType}\r\nCache-Control: no-store",
-            Body = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(text))
+            Body = new MemoryStream(Encoding.UTF8.GetBytes(text))
         };
 
     /// <summary>Answers with bytes and an explicit content type.</summary>

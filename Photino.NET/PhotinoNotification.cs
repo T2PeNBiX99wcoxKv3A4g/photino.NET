@@ -1,12 +1,12 @@
 namespace Photino.NET;
 
 /// <summary>
-/// A native notification: a title and a body, plus the optional action a click reports back.
+///     A native notification: a title and a body, plus the optional action a click reports back.
 /// </summary>
 /// <remarks>
 ///     The action is a string the app defines, usually the page it belongs to. It is handed back to
-///     <see cref="Activated"/> when the body or the button is clicked, which is what
-///     <see cref="PhotinoWindow.SendNotification(string, string)"/> cannot do.
+///     <see cref="Activated" /> when the body or the button is clicked, which is what
+///     <see cref="PhotinoWindow.SendNotification(string, string)" /> cannot do.
 /// </remarks>
 public sealed class PhotinoNotification
 {
