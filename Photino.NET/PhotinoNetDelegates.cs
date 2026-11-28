@@ -1,6 +1,10 @@
 using System.Drawing;
 using System.Runtime.InteropServices;
 
+// The legacy scheme path is kept for compatibility only; its own members are marked obsolete and
+// are still referenced by the wiring that installs the constructor callback.
+#pragma warning disable CS0618
+
 namespace Photino.NET;
 
 public partial class PhotinoWindow
@@ -11,6 +15,14 @@ public partial class PhotinoWindow
     // Schemes are answered through one process-wide handler. The constructor callback is kept for
     // the C++ library, which has no richer export.
 
+    /// <summary>
+    ///     The original custom-scheme handler: it answers with a stream and a content type only.
+    /// </summary>
+    /// <remarks>
+    ///     Superseded by <see cref="NetResourceHandler" />, which also carries the status, the
+    ///     headers and the method, and can stream a file or answer later.
+    /// </remarks>
+    [Obsolete("Use RegisterResourceHandler: a resource handler answers with a status, headers and a body, and can stream a file.")]
     public delegate Stream NetCustomSchemeDelegate(object sender, string scheme, string url, out string contentType);
 
     /// <summary>
@@ -539,6 +551,7 @@ public partial class PhotinoWindow
     /// </param>
     /// <exception cref="ArgumentException">Thrown if no scheme or handler was provided</exception>
     /// <exception cref="ApplicationException">Thrown if more than 16 custom schemes were set</exception>
+    [Obsolete("Use RegisterResourceHandler, which answers with a status and headers and can stream a file or reply later.")]
     public PhotinoWindow RegisterCustomSchemeHandler(string scheme, NetCustomSchemeDelegate handler)
     {
         if (string.IsNullOrWhiteSpace(scheme))
@@ -620,3 +633,5 @@ public partial class PhotinoWindow
         return response is null ? IntPtr.Zero : Respond(response);
     }
 }
+
+#pragma warning restore CS0618
