@@ -1,4 +1,4 @@
-﻿using System.Drawing;
+using System.Drawing;
 using System.Runtime.InteropServices;
 
 namespace Photino.NET;
@@ -302,31 +302,40 @@ public partial class PhotinoWindow
     }
 
 
-    //NOTE: There is 1 callback from C++ to C# which is automatically registered. The .NET callback appropriate for the custom scheme is handled in OnCustomScheme().
+    // Schemes are answered through one process-wide handler. The constructor callback is kept for
+    // the C++ library, which has no richer export.
 
     public delegate Stream NetCustomSchemeDelegate(object sender, string scheme, string url, out string contentType);
-    internal Dictionary<string, NetCustomSchemeDelegate> CustomSchemes = new Dictionary<string, NetCustomSchemeDelegate>();
+    internal Dictionary<string, NetCustomSchemeDelegate> CustomSchemes = new();
 
     /// <summary>
-    /// Answers one request for one of the app's own schemes, with everything an HTTP response has:
-    /// a status, headers and the body. This is what lets a scheme carry caching and byte ranges
-    /// instead of a bare body with a content type.
+    /// Answers one request for one of the app's own schemes with everything an HTTP response has:
+    /// the method and body of the request, and the status, headers and body of the answer. One
+    /// handler can serve a whole interface — pages, scripts and API calls — without a local server.
     /// </summary>
-    public delegate Stream NetResourceHandler(object sender, string scheme, string url, string requestHeaders,
-                                              out int statusCode, out string responseHeaders);
+    public delegate Stream NetResourceHandler(
+        object sender, string method, string url, string requestHeaders, ReadOnlyMemory<byte> body,
+        out int statusCode, out string responseHeaders);
 
-    internal Dictionary<string, NetResourceHandler> ResourceHandlers = new Dictionary<string, NetResourceHandler>();
+    internal Dictionary<string, NetResourceHandler> ResourceHandlers = new();
+
+    /// <summary>The delegate the native side calls; it must outlive every window.</summary>
+    private static CppResourceRequestedDelegate? _resourceRequested;
+    private static bool _resourceHandlerInstalled;
 
     /// <summary>
     /// Registers a handler for one of the app's own schemes that answers like an HTTP route.
     /// </summary>
     /// <param name="scheme">The scheme, for example <c>yafm</c>.</param>
     /// <param name="handler">The handler that answers a request.</param>
-    public PhotinoWindow RegisterResourceHandler(string scheme, NetResourceHandler handler) =>
-        RegisterCustomScheme(scheme.ToLower(), null, handler);
+    public PhotinoWindow RegisterResourceHandler(string scheme, NetResourceHandler handler)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        return RegisterCustomScheme(scheme.ToLowerInvariant(), null, handler);
+    }
 
-    private PhotinoWindow RegisterCustomScheme(string scheme, NetCustomSchemeDelegate handler,
-                                               NetResourceHandler resourceHandler)
+    private PhotinoWindow RegisterCustomScheme(string scheme, NetCustomSchemeDelegate? handler,
+                                               NetResourceHandler? resourceHandler)
     {
         if (string.IsNullOrWhiteSpace(scheme))
             throw new ArgumentException("A scheme must be provided. (for example 'app' or 'custom'");
@@ -336,13 +345,10 @@ public partial class PhotinoWindow
 
         if (_nativeInstance == IntPtr.Zero)
         {
-            if (CustomSchemes.Count > 15 && !CustomSchemes.ContainsKey(scheme))
-                throw new ApplicationException($"No more than 16 custom schemes can be set prior to initialization. Additional handlers can be added after initialization.");
-            else
-            {
-                if (!CustomSchemes.ContainsKey(scheme))
-                    CustomSchemes.Add(scheme, null);
-            }
+            if (!CustomSchemes.ContainsKey(scheme) && CustomSchemes.Count > 15)
+                throw new ApplicationException("No more than 16 custom schemes can be set prior to initialization. Additional handlers can be added after initialization.");
+
+            CustomSchemes.TryAdd(scheme, null);
         }
         else
         {
@@ -350,23 +356,97 @@ public partial class PhotinoWindow
         }
 
         if (resourceHandler != null)
-        {
             ResourceHandlers[scheme] = resourceHandler;
-            CustomSchemes[scheme] = (object sender, string s, string url, out string contentType) =>
-            {
-                var stream = resourceHandler(sender, s, url, "", out var statusCode, out var headers);
-                contentType = ContentTypeOf(headers);
-                return stream;
-            };
-        }
         else
             CustomSchemes[scheme] += handler;
 
         return this;
     }
 
+    /// <summary>
+    /// Installs the native handler once. Called before the window exists, because a page served from
+    /// one of these schemes asks for it during the first navigation.
+    /// </summary>
+    private void EnsureResourceHandler()
+    {
+        if (_resourceHandlerInstalled || ResourceHandlers.Count == 0)
+            return;
+
+        _resourceHandlerInstalled = true;
+        _resourceRequested = OnResourceRequest;
+
+        try
+        {
+            Photino_SetResourceHandler(Marshal.GetFunctionPointerForDelegate(_resourceRequested));
+        }
+        catch (EntryPointNotFoundException)
+        {
+            // The C++ library has no such export; its constructor callback is used instead.
+            _resourceRequested = null;
+        }
+    }
+
+    /// <summary>Answers one scheme request, richer than the constructor's callback allows.</summary>
+    private IntPtr OnResourceRequest(string url, string method, string requestHeaders, IntPtr body, nuint bodyLength)
+    {
+        var colon = url.IndexOf(':');
+
+        if (colon < 0)
+            return IntPtr.Zero;
+
+        var scheme = url[..colon].ToLowerInvariant();
+        var requestBody = ReadOnlyMemory<byte>.Empty;
+
+        if (body != IntPtr.Zero && bodyLength > 0)
+        {
+            var buffer = new byte[(int)bodyLength];
+            Marshal.Copy(body, buffer, 0, buffer.Length);
+            requestBody = buffer;
+        }
+
+        Stream? response;
+
+        if (ResourceHandlers.TryGetValue(scheme, out var resource))
+        {
+            response = resource(this, method, url, requestHeaders ?? "", requestBody, out var status, out var headers);
+            return response is null ? IntPtr.Zero : Respond(response, status, headers);
+        }
+
+        if (!CustomSchemes.TryGetValue(scheme, out var legacy) || legacy is null)
+            return IntPtr.Zero;
+
+        response = legacy(this, scheme, url, out var contentType);
+        return response is null ? IntPtr.Zero : Respond(response, 200, $"Content-Type: {contentType}");
+    }
+
+    /// <summary>Reads a handler's stream into the record the native side frees.</summary>
+    private static IntPtr Respond(Stream stream, int statusCode, string? headers)
+    {
+        using (stream)
+        using (var memory = new MemoryStream())
+        {
+            stream.CopyTo(memory);
+
+            var body = memory.ToArray();
+            var answer = new CppWebResourceResponse
+            {
+                StatusCode = statusCode,
+                ContentType = Marshal.StringToCoTaskMemAuto(ContentTypeOf(headers)),
+                Headers = Marshal.StringToCoTaskMemAuto(headers ?? ""),
+                Body = Marshal.AllocCoTaskMem(Math.Max(body.Length, 1)),
+                BodyLength = body.Length,
+            };
+
+            Marshal.Copy(body, 0, answer.Body, body.Length);
+
+            var pointer = Marshal.AllocCoTaskMem(Marshal.SizeOf<CppWebResourceResponse>());
+            Marshal.StructureToPtr(answer, pointer, false);
+            return pointer;
+        }
+    }
+
     /// <summary>The Content-Type a header block carries, which platforms without headers still need.</summary>
-    private static string ContentTypeOf(string headers)
+    private static string ContentTypeOf(string? headers)
     {
         foreach (var line in (headers ?? "").Split('\n'))
         {
@@ -450,15 +530,18 @@ public partial class PhotinoWindow
 
         var statusCode = 200;
         string headers;
-        Stream responseStream;
+        Stream? responseStream;
 
         if (ResourceHandlers.TryGetValue(scheme, out var resource))
-            responseStream = resource.Invoke(this, scheme, url, requestHeaders ?? "", out statusCode, out headers);
-        else
+            responseStream = resource.Invoke(this, "GET", url, requestHeaders ?? "", ReadOnlyMemory<byte>.Empty,
+                out statusCode, out headers);
+        else if (CustomSchemes[scheme] is { } legacy)
         {
-            responseStream = CustomSchemes[scheme].Invoke(this, scheme, url, out var contentType);
+            responseStream = legacy(this, scheme, url, out var contentType);
             headers = $"Content-Type: {contentType}";
         }
+        else
+            return IntPtr.Zero;
 
         if (responseStream == null)
         {

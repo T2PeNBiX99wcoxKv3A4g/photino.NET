@@ -2394,6 +2394,9 @@ public partial class PhotinoWindow
             ? IntPtr.Zero
             : _dotNetParent._nativeInstance;
 
+        // A page served from one of the app's schemes asks for it during the first navigation.
+        EnsureResourceHandler();
+
         var errors = _startupParameters.GetParamErrors();
         if (errors.Count == 0)
         {
