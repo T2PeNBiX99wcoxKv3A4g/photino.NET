@@ -1,0 +1,11 @@
+{
+  "configuration": "Release",
+  "framework": "net11.0",
+  "libsDirectory": "Libs",
+  "targets": [
+    {
+      "name": "MyApp",
+      "path": "../MyApp/MyApp"
+    }
+  ]
+}

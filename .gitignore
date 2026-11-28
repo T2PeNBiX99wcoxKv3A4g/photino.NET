@@ -343,3 +343,5 @@ healthchecksdb
 .DS_Store
 /Photino.NET/Properties/launchSettings.json
 
+# Local build-and-copy targets, machine specific
+build-and-copy.config.json

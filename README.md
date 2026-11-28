@@ -40,3 +40,29 @@ https://www.nuget.org/packages/Photino.NET
 If you want to build this library itself, you will need:
  * Windows 10+, Mac 10.15+, or Linux (Tested with Ubuntu 18.04+)
  * Make sure the Photino.Native Nuget package is added and up to date.
+
+## Build and copy
+
+`build-and-copy.ps1` and `build-and-copy.sh` build this library and put `Photino.NET.dll`
+into the projects that ship it as a binary (a project reference needs no copy). Targets live in a
+JSON file, which keeps machine-specific paths out of the script:
+
+```json
+{
+  "configuration": "Release",
+  "framework": "net11.0",
+  "libsDirectory": "Libs",
+  "targets": [
+    { "name": "MyApp", "path": "../MyApp/MyApp" }
+  ]
+}
+```
+
+Copy `build-and-copy.config.example.json` to `build-and-copy.config.json` and edit it; the local
+file is ignored by git, the example is committed. A target whose copy already has the same bytes is
+skipped, so this can run on every build.
+
+```
+pwsh ./build-and-copy.ps1
+./build-and-copy.sh
+```
