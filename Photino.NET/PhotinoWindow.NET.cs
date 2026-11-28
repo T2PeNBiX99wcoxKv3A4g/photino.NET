@@ -2107,8 +2107,9 @@ public partial class PhotinoWindow
     /// <param name="verbosity">Verbosity as integer</param>
     public PhotinoWindow SetLogVerbosity(int verbosity)
     {
-        Log($".SetLogVerbosity({verbosity})");
+        // Set first: asking for silence must not print the line that announces it.
         LogVerbosity = verbosity;
+        Log($".SetLogVerbosity({verbosity})");
         return this;
     }
 
