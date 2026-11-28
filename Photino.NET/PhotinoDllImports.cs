@@ -264,6 +264,18 @@ public partial class PhotinoWindow
     [UnmanagedCallConv(CallConvs = new Type[] { typeof(System.Runtime.CompilerServices.CallConvCdecl) })]
     private static partial void Photino_ShowNotification(IntPtr instance, string title, string body);
 
+    [LibraryImport(DLL_NAME, SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = new Type[] { typeof(System.Runtime.CompilerServices.CallConvCdecl) })]
+    private static partial byte Photino_ShowNotificationEx(
+        IntPtr instance,
+        string title,
+        string body,
+        string action,
+        string button,
+        string image,
+        string attribution,
+        IntPtr callback);
+
     [LibraryImport(DLL_NAME, SetLastError = true)]
     [UnmanagedCallConv(CallConvs = new Type[] { typeof(System.Runtime.CompilerServices.CallConvCdecl) })]
     static partial void Photino_WaitForExit(IntPtr instance);
