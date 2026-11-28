@@ -266,6 +266,14 @@ public partial class PhotinoWindow
 
     [LibraryImport(DLL_NAME, SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = new Type[] { typeof(System.Runtime.CompilerServices.CallConvCdecl) })]
+    private static partial void Photino_ConfigureNotifications(
+        IntPtr instance,
+        string appId,
+        string iconFile,
+        [MarshalAs(UnmanagedType.I1)] bool enabled);
+
+    [LibraryImport(DLL_NAME, SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = new Type[] { typeof(System.Runtime.CompilerServices.CallConvCdecl) })]
     private static partial byte Photino_ShowNotificationEx(
         IntPtr instance,
         string title,

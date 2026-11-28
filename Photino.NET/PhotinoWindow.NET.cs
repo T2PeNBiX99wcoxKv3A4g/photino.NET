@@ -2542,70 +2542,33 @@ public partial class PhotinoWindow
     }
 
     /// <summary>
-    /// Sends a native notification to the OS.
-    /// Sometimes referred to as Toast notifications.
+    /// Hands one notification to the native layer, with the callback a click reports through. The
+    /// application id and icon come from <see cref="PhotinoNotifications" />, so no window is needed.
     /// </summary>
-    /// <exception cref="ApplicationException">
-    /// Thrown when the window is not initialized.
-    /// </exception>
-    /// <param name="title">The title of the notification</param>
-    /// <param name="body">The text of the notification</param>
-    public void SendNotification(string title, string body)
+    internal static bool ShowNotification(PhotinoNotification notification, Action<string>? clicked)
     {
-        Log($".SendNotification({title}, {body})");
-        SendNotification(new PhotinoNotification { Title = title, Body = body });
-    }
-
-    /// <summary>
-    /// Sends a native notification with the optional action, button, image and attribution, and
-    /// reports a click back through <see cref="PhotinoNotification.Activated"/>.
-    /// </summary>
-    /// <returns>True when the platform accepted the notification; false when it was not shown.</returns>
-    /// <exception cref="ApplicationException">
-    /// Thrown when the window is not initialized.
-    /// </exception>
-    public bool SendNotification(PhotinoNotification notification)
-    {
-        ArgumentNullException.ThrowIfNull(notification);
-
-        Log($".SendNotification({notification.Title}, {notification.Body})");
-        if (_nativeInstance == IntPtr.Zero)
-            throw new ApplicationException("SendNotification cannot be called until after the Photino window is initialized.");
-
         CppNotificationActivatedDelegate? callback = null;
 
-        if (notification.Activated is { } activated)
+        if (clicked is not null)
         {
-            callback = action =>
-            {
-                try
-                {
-                    activated(action);
-                }
-                catch (Exception ex)
-                {
-                    Log($"Notification click handler failed: {ex.Message}");
-                }
-            };
-
+            callback = action => clicked(action);
             KeepNotificationCallback(callback);
         }
 
-        var shown = false;
-
-        Invoke(() =>
-            shown = Photino_ShowNotificationEx(
-                _nativeInstance,
-                notification.Title,
-                notification.Body,
-                notification.Action ?? "",
-                notification.ButtonText ?? "",
-                notification.ImagePath ?? "",
-                notification.Attribution ?? "",
-                callback is null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate(callback)) != 0);
-
-        return shown;
+        return Photino_ShowNotificationEx(
+            IntPtr.Zero,
+            notification.Title,
+            notification.Body,
+            notification.Action ?? "",
+            notification.ButtonText ?? "",
+            notification.ImagePath ?? "",
+            notification.Attribution ?? "",
+            callback is null ? IntPtr.Zero : Marshal.GetFunctionPointerForDelegate(callback)) != 0;
     }
+
+    /// <summary>Hands the notification settings to the native layer.</summary>
+    internal static void ConfigureNotifications(string appId, string iconFile, bool enabled) =>
+        Photino_ConfigureNotifications(IntPtr.Zero, appId, iconFile, enabled);
 
     /// <summary>
     /// The click callbacks the native layer holds a pointer to. They are kept longer than the native
