@@ -5,11 +5,14 @@ namespace Photino.NET;
 
 /// <summary>
 ///     Global key combinations: RegisterHotKey on Windows, where the window's message queue delivers
-///     them. Linux and macOS report a combination as unavailable rather than pretending it works.
+///     them; a passive X11 grab or the desktop's GlobalShortcuts portal on Linux; an AppKit event
+///     monitor on macOS, which needs the Accessibility permission.
 /// </summary>
 /// <remarks>
-///     Register on the thread that owns the window. A combination is written "ctrl+alt+space",
-///     with the modifiers first and one key at the end; every part is case-insensitive.
+///     Windows registers on the thread that owns the window, and a registration made before the window
+///     exists is queued and applied when it is created; the Linux and macOS backends need no window. A
+///     combination is written "ctrl+alt+space", with the modifiers first and one key at the end; every
+///     part is case-insensitive.
 /// </remarks>
 public static partial class PhotinoHotkey
 {
