@@ -80,18 +80,31 @@ dotnet build "$project" -c "$configuration" -f "$framework" --nologo
 source="$root/Photino.NET/bin/$configuration/$framework/Photino.NET.dll"
 [[ -f "$source" ]] || { echo "Library not found: $source" >&2; exit 1; }
 
+# cmp is not installed in every bash (Git Bash and MSYS2, for one), so the comparison is a hash:
+# sha256sum, then the macOS shasum, then POSIX cksum.
+file_hash() {
+    if command -v sha256sum >/dev/null 2>&1; then sha256sum < "$1"
+    elif command -v shasum >/dev/null 2>&1; then shasum -a 256 < "$1"
+    else cksum < "$1"
+    fi
+}
+
 while IFS=$'\t' read -r name path libs; do
     [[ -n "$name" ]] || continue
 
-    if [[ ! -d "$path" ]]; then
-        echo "Skipping $name: $path does not exist" >&2
+    # A target path in the config is relative to this repository, not to wherever the script was
+    # started from.
+    if [[ "$path" = /* ]]; then target="$path"; else target="$root/$path"; fi
+
+    if [[ ! -d "$target" ]]; then
+        echo "Skipping $name: $target does not exist" >&2
         continue
     fi
 
-    directory="$path/$libs"
+    directory="$target/$libs"
     mkdir -p "$directory"
 
-    if [[ -f "$directory/Photino.NET.dll" ]] && cmp -s "$source" "$directory/Photino.NET.dll"; then
+    if [[ -f "$directory/Photino.NET.dll" ]] && [[ "$(file_hash "$source")" = "$(file_hash "$directory/Photino.NET.dll")" ]]; then
         echo "Up to date: $directory/Photino.NET.dll"
         continue
     fi
