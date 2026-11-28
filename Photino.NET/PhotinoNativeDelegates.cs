@@ -20,7 +20,7 @@ namespace Photino.NET;
 [UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Auto)] public delegate byte CppPopupRequestedDelegate(string url, string name, int x, int y, int width, int height);
 [UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Auto)] public delegate IntPtr CppWebResourceRequestedDelegate(string url, string requestHeaders);
 /// <summary>A scheme request with its method, headers and body, so a page can be served like an API.</summary>
-[UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Auto)] public delegate IntPtr CppResourceRequestedDelegate(string url, string method, string requestHeaders, IntPtr body, nuint bodyLength);
+[UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Auto)] public delegate IntPtr CppResourceRequestedDelegate(ulong requestId, string url, string method, string requestHeaders, IntPtr body, nuint bodyLength);
 
 /// <summary>
 /// The answer to a custom scheme request, as the native side reads it: a status, the type, the other
@@ -34,6 +34,7 @@ internal struct CppWebResourceResponse
     public IntPtr Headers;
     public IntPtr Body;
     public int BodyLength;
+    public IntPtr FilePath;
 }
 
 //These are sent in during the request

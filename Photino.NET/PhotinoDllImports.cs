@@ -272,6 +272,10 @@ public partial class PhotinoWindow
         string iconFile,
         [MarshalAs(UnmanagedType.I1)] bool enabled);
 
+    [LibraryImport(DLL_NAME, SetLastError = true)]
+    [UnmanagedCallConv(CallConvs = new Type[] { typeof(System.Runtime.CompilerServices.CallConvCdecl) })]
+    private static partial void Photino_ReplyResource(IntPtr instance, ulong requestId, IntPtr response);
+
     [LibraryImport(DLL_NAME, SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = new Type[] { typeof(System.Runtime.CompilerServices.CallConvCdecl) })]
     private static partial byte Photino_ShowNotificationEx(

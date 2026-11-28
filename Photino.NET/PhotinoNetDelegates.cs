@@ -313,9 +313,13 @@ public partial class PhotinoWindow
     /// the method and body of the request, and the status, headers and body of the answer. One
     /// handler can serve a whole interface — pages, scripts and API calls — without a local server.
     /// </summary>
-    public delegate Stream NetResourceHandler(
-        object sender, string method, string url, string requestHeaders, ReadOnlyMemory<byte> body,
-        out int statusCode, out string responseHeaders);
+    /// <remarks>
+    /// Returning null leaves the request open; <see cref="PhotinoWindow.ReplyResource" /> answers it
+    /// later, from any thread. That is what keeps a slow call from holding the browser's thread.
+    /// </remarks>
+    public delegate PhotinoResourceResponse? NetResourceHandler(
+        object sender, ulong requestId, string method, string url, string requestHeaders,
+        ReadOnlyMemory<byte> body);
 
     internal Dictionary<string, NetResourceHandler> ResourceHandlers = new();
 
@@ -387,7 +391,8 @@ public partial class PhotinoWindow
     }
 
     /// <summary>Answers one scheme request, richer than the constructor's callback allows.</summary>
-    private IntPtr OnResourceRequest(string url, string method, string requestHeaders, IntPtr body, nuint bodyLength)
+    private IntPtr OnResourceRequest(ulong requestId, string url, string method, string requestHeaders,
+                                     IntPtr body, nuint bodyLength)
     {
         var colon = url.IndexOf(':');
 
@@ -404,45 +409,73 @@ public partial class PhotinoWindow
             requestBody = buffer;
         }
 
-        Stream? response;
-
         if (ResourceHandlers.TryGetValue(scheme, out var resource))
         {
-            response = resource(this, method, url, requestHeaders ?? "", requestBody, out var status, out var headers);
-            return response is null ? IntPtr.Zero : Respond(response, status, headers);
+            var response = resource(this, requestId, method, url, requestHeaders ?? "", requestBody);
+            return response is null ? IntPtr.Zero : Respond(response);
         }
 
         if (!CustomSchemes.TryGetValue(scheme, out var legacy) || legacy is null)
             return IntPtr.Zero;
 
-        response = legacy(this, scheme, url, out var contentType);
-        return response is null ? IntPtr.Zero : Respond(response, 200, $"Content-Type: {contentType}");
+        var stream = legacy(this, scheme, url, out var contentType);
+        return stream is null
+            ? IntPtr.Zero
+            : Respond(new PhotinoResourceResponse
+            {
+                Headers = $"Content-Type: {contentType}",
+                Body = stream
+            });
     }
 
-    /// <summary>Reads a handler's stream into the record the native side frees.</summary>
-    private static IntPtr Respond(Stream stream, int statusCode, string? headers)
+    /// <summary>
+    /// Copies one response into the record the native side reads and frees: the body from memory, or
+    /// the path of a file the native side streams.
+    /// </summary>
+    private static IntPtr Respond(PhotinoResourceResponse response)
+    {
+        var body = response.Body is { } stream
+            ? ReadAll(stream)
+            : [];
+
+        var answer = new CppWebResourceResponse
+        {
+            StatusCode = response.StatusCode,
+            ContentType = Marshal.StringToCoTaskMemAuto(ContentTypeOf(response.Headers)),
+            Headers = Marshal.StringToCoTaskMemAuto(response.Headers ?? ""),
+            Body = Marshal.AllocCoTaskMem(Math.Max(body.Length, 1)),
+            BodyLength = body.Length,
+            FilePath = string.IsNullOrEmpty(response.FilePath)
+                ? IntPtr.Zero
+                : Marshal.StringToCoTaskMemAuto(response.FilePath)
+        };
+
+        Marshal.Copy(body, 0, answer.Body, body.Length);
+
+        var pointer = Marshal.AllocCoTaskMem(Marshal.SizeOf<CppWebResourceResponse>());
+        Marshal.StructureToPtr(answer, pointer, false);
+        return pointer;
+    }
+
+    private static byte[] ReadAll(Stream stream)
     {
         using (stream)
         using (var memory = new MemoryStream())
         {
             stream.CopyTo(memory);
-
-            var body = memory.ToArray();
-            var answer = new CppWebResourceResponse
-            {
-                StatusCode = statusCode,
-                ContentType = Marshal.StringToCoTaskMemAuto(ContentTypeOf(headers)),
-                Headers = Marshal.StringToCoTaskMemAuto(headers ?? ""),
-                Body = Marshal.AllocCoTaskMem(Math.Max(body.Length, 1)),
-                BodyLength = body.Length,
-            };
-
-            Marshal.Copy(body, 0, answer.Body, body.Length);
-
-            var pointer = Marshal.AllocCoTaskMem(Marshal.SizeOf<CppWebResourceResponse>());
-            Marshal.StructureToPtr(answer, pointer, false);
-            return pointer;
+            return memory.ToArray();
         }
+    }
+
+    /// <summary>
+    /// Answers a scheme request that the handler left open. Call it from any thread with the id the
+    /// handler was given.
+    /// </summary>
+    public static void ReplyResource(ulong requestId, PhotinoResourceResponse response)
+    {
+        ArgumentNullException.ThrowIfNull(response);
+
+        Photino_ReplyResource(IntPtr.Zero, requestId, Respond(response));
     }
 
     /// <summary>The Content-Type a header block carries, which platforms without headers still need.</summary>
@@ -528,50 +561,30 @@ public partial class PhotinoWindow
         if (!CustomSchemes.ContainsKey(scheme))
             throw new ApplicationException($"A handler for the custom scheme '{scheme}' has not been registered.");
 
-        var statusCode = 200;
-        string headers;
-        Stream? responseStream;
+        PhotinoResourceResponse? response;
 
         if (ResourceHandlers.TryGetValue(scheme, out var resource))
-            responseStream = resource.Invoke(this, "GET", url, requestHeaders ?? "", ReadOnlyMemory<byte>.Empty,
-                out statusCode, out headers);
+        {
+            // This path has no request id to answer later with, so only an immediate answer is used.
+            response = resource.Invoke(this, 0, "GET", url, requestHeaders ?? "", ReadOnlyMemory<byte>.Empty);
+        }
         else if (CustomSchemes[scheme] is { } legacy)
         {
-            responseStream = legacy(this, scheme, url, out var contentType);
-            headers = $"Content-Type: {contentType}";
+            var stream = legacy(this, scheme, url, out var contentType);
+
+            response = stream is null
+                ? null
+                : new PhotinoResourceResponse
+                {
+                    Headers = $"Content-Type: {contentType}",
+                    Body = stream
+                };
         }
         else
             return IntPtr.Zero;
 
-        if (responseStream == null)
-        {
-            // Webview should pass through request to normal handlers (e.g., network)
-            // or handle as 404 otherwise
-            return IntPtr.Zero;
-        }
-
-        // Read the stream into memory and serve the bytes
-        // In the future, it would be possible to pass the stream through into C++
-        using (responseStream)
-        using (var memory = new MemoryStream())
-        {
-            responseStream.CopyTo(memory);
-
-            var body = memory.ToArray();
-            var answer = new CppWebResourceResponse
-            {
-                StatusCode = statusCode,
-                ContentType = Marshal.StringToCoTaskMemAuto(ContentTypeOf(headers)),
-                Headers = Marshal.StringToCoTaskMemAuto(headers ?? ""),
-                Body = Marshal.AllocCoTaskMem(Math.Max(body.Length, 1)),
-                BodyLength = body.Length,
-            };
-
-            Marshal.Copy(body, 0, answer.Body, body.Length);
-
-            var pointer = Marshal.AllocCoTaskMem(Marshal.SizeOf<CppWebResourceResponse>());
-            Marshal.StructureToPtr(answer, pointer, false);
-            return pointer;
-        }
+        // A null response means the handler answers later (or lets the request pass through), which
+        // this older path cannot carry.
+        return response is null ? IntPtr.Zero : Respond(response);
     }
 }
