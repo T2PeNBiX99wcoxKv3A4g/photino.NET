@@ -32,6 +32,11 @@ if command -v python3 >/dev/null 2>&1; then
     read_config() {
         python3 - "$1" <<'PY'
 import json, sys
+
+# Windows Python writes CRLF, which turns the last field into "Libs\r" and makes the copy create a
+# directory with an invisible character in its name.
+sys.stdout.reconfigure(newline="\n")
+
 config = json.load(open(sys.argv[1], encoding="utf-8"))
 fallback = config.get("libsDirectory") or "Libs"
 for target in config.get("targets") or []:
@@ -59,11 +64,16 @@ else
 fi
 
 read_value() {
+    local value
+
     if command -v python3 >/dev/null 2>&1; then
-        python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8")).get(sys.argv[2]) or "")' "$1" "$2"
+        value="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8")).get(sys.argv[2]) or "")' "$1" "$2")"
     else
-        node -e 'const c=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); process.stdout.write(c[process.argv[2]] || "")' "$1" "$2"
+        value="$(node -e 'const c=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")); process.stdout.write(c[process.argv[2]] || "")' "$1" "$2")"
     fi
+
+    # Windows Python writes CRLF; every value goes to dotnet as a path or a configuration name.
+    printf '%s' "${value%$'\r'}"
 }
 
 configuration="$(read_value "$config" configuration)"
@@ -91,6 +101,9 @@ file_hash() {
 
 while IFS=$'\t' read -r name path libs; do
     [[ -n "$name" ]] || continue
+
+    # The last field is the one a CRLF writer can leave a CR on.
+    libs="${libs%$'\r'}"
 
     # A target path in the config is relative to this repository, not to wherever the script was
     # started from.
