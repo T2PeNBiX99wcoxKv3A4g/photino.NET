@@ -1549,9 +1549,9 @@ public partial class PhotinoWindow
         // SECURITY RISK!
         // This needs validation!
         // ––––––––––––––––––––––
-        // Open a web URL string path
-        if (path.Contains("http://") || path.Contains("https://"))
-            return Load(new Uri(path));
+        // Open a web URL or one of the app's own schemes
+        if (Uri.TryCreate(path, UriKind.Absolute, out var uri) && uri.Scheme.Length > 1 && !uri.IsFile)
+            return Load(uri);
 
         // Open a file resource string path
         string absolutePath = Path.GetFullPath(path);
