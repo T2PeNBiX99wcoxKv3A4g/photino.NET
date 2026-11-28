@@ -808,46 +808,34 @@ public partial class PhotinoWindow
     ///<summary>Gets or set the maximum size of the native window in pixels.</summary>
     public Point MaxSize
     {
-        get => new(MaxWidth, MaxHeight);
+        get => new(_maxWidth, _maxHeight);
         set
         {
-            if (MaxWidth != value.X || MaxHeight != value.Y)
+            if (_maxWidth == value.X && _maxHeight == value.Y) return;
+
+            _maxWidth = value.X;
+            _maxHeight = value.Y;
+
+            if (_nativeInstance == IntPtr.Zero)
             {
-                if (_nativeInstance == IntPtr.Zero)
-                {
-                    _startupParameters.MaxWidth = value.X;
-                    _startupParameters.MaxHeight = value.Y;
-                }
-                else
-                    Invoke(() => Photino_SetMaxSize(_nativeInstance, value.X, value.Y));
+                _startupParameters.MaxWidth = value.X;
+                _startupParameters.MaxHeight = value.Y;
             }
+            else
+                Invoke(() => Photino_SetMaxSize(_nativeInstance, value.X, value.Y));
         }
     }
 
     public int MaxHeight
     {
         get => _maxHeight;
-        set
-        {
-            if (_maxHeight != value)
-            {
-                MaxSize = new(MaxSize.X, value);
-                _maxHeight = value;
-            }
-        }
+        set => MaxSize = new(_maxWidth, value);
     }
 
     public int MaxWidth
     {
         get => _maxWidth;
-        set
-        {
-            if (_maxWidth != value)
-            {
-                MaxSize = new(value, MaxSize.Y);
-                _maxWidth = value;
-            }
-        }
+        set => MaxSize = new(value, _maxHeight);
     }
 
     /// <summary>
@@ -880,46 +868,34 @@ public partial class PhotinoWindow
     ///<summary>Gets or set the minimum size of the native window in pixels.</summary>
     public Point MinSize
     {
-        get => new(MinWidth, MinHeight);
+        get => new(_minWidth, _minHeight);
         set
         {
-            if (MinWidth != value.X || MinHeight != value.Y)
+            if (_minWidth == value.X && _minHeight == value.Y) return;
+
+            _minWidth = value.X;
+            _minHeight = value.Y;
+
+            if (_nativeInstance == IntPtr.Zero)
             {
-                if (_nativeInstance == IntPtr.Zero)
-                {
-                    _startupParameters.MinWidth = value.X;
-                    _startupParameters.MinHeight = value.Y;
-                }
-                else
-                    Invoke(() => Photino_SetMinSize(_nativeInstance, value.X, value.Y));
+                _startupParameters.MinWidth = value.X;
+                _startupParameters.MinHeight = value.Y;
             }
+            else
+                Invoke(() => Photino_SetMinSize(_nativeInstance, value.X, value.Y));
         }
     }
 
     public int MinHeight
     {
         get => _minHeight;
-        set
-        {
-            if (_minHeight != value)
-            {
-                MinSize = new(MinSize.X, value);
-                _minHeight = value;
-            }
-        }
+        set => MinSize = new(_minWidth, value);
     }
 
     public int MinWidth
     {
         get => _minWidth;
-        set
-        {
-            if (_minWidth != value)
-            {
-                MinSize = new(value, MinSize.Y);
-                _minWidth = value;
-            }
-        }
+        set => MinSize = new(value, _minHeight);
     }
 
     /// <summary>
@@ -2288,8 +2264,10 @@ public partial class PhotinoWindow
     /// <param name="data">Runtime path for WebView2</param>
     public PhotinoWindow Win32SetWebView2Path(string data)
     {
+        // The native side only stores the path, so this is safe before the window exists and from
+        // any thread. It has to run before WaitForClose creates the WebView2 environment.
         if (IsWindowsPlatform)
-            Invoke(() => Photino_setWebView2RuntimePath_win32(_nativeType, data));
+            Photino_setWebView2RuntimePath_win32(_nativeType, data);
         else
             Log("Win32SetWebView2Path is only supported on the Windows platform");
 
