@@ -1619,6 +1619,53 @@ public partial class PhotinoWindow
     }
 
     /// <summary>
+    ///     Releases the browser behind the window: the page, its controller and the browser processes go
+    ///     away, and the memory they hold comes back. The window itself stays, with its size, title and
+    ///     callbacks.
+    /// </summary>
+    /// <remarks>
+    ///     This is the step after <see cref="SetPageSuspended" /> for a window that stays hidden for a
+    ///     long time: a suspended page still keeps the browser processes, and this is what drops them.
+    ///     Windows only; elsewhere nothing is released and the call returns false. Show the window with
+    ///     <see cref="AttachBrowser" />, which loads the page from the start URL or string the window was
+    ///     created with — that costs as much as opening the window the first time, roughly half a second
+    ///     for a small page.
+    /// </remarks>
+    /// <returns>True when a browser was released.</returns>
+    public bool ReleaseBrowser()
+    {
+        Log(".ReleaseBrowser()");
+
+        if (_nativeInstance == IntPtr.Zero)
+            return false;
+
+        var released = false;
+        Invoke(() => released = Photino_ReleaseBrowser(_nativeInstance) != 0);
+        return released;
+    }
+
+    /// <summary>
+    ///     Builds the browser again for a window that called <see cref="ReleaseBrowser" />, and loads
+    ///     the page the window was created with.
+    /// </summary>
+    /// <remarks>
+    ///     The page reports ready again when it has loaded, the same way it did when the window was
+    ///     created. Calling this on a window that still has a browser changes nothing and returns true.
+    /// </remarks>
+    /// <returns>True when a browser is attached (or was already).</returns>
+    public bool AttachBrowser()
+    {
+        Log(".AttachBrowser()");
+
+        if (_nativeInstance == IntPtr.Zero)
+            return false;
+
+        var attached = false;
+        Invoke(() => attached = Photino_AttachBrowser(_nativeInstance) != 0);
+        return attached;
+    }
+
+    /// <summary>
     ///     Centers the native window on the primary display.
     /// </summary>
     /// <remarks>

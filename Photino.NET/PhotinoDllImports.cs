@@ -291,6 +291,22 @@ public partial class PhotinoWindow
     })]
     private static partial byte Photino_SetPageSuspended(IntPtr instance, byte suspended);
 
+    /// <summary>Lets the browser behind a window go. Returns 1 when something was released.</summary>
+    [LibraryImport(DLL_NAME, SetLastError = true)]
+    [UnmanagedCallConv(CallConvs = new[]
+    {
+        typeof(CallConvCdecl)
+    })]
+    private static partial byte Photino_ReleaseBrowser(IntPtr instance);
+
+    /// <summary>Builds the browser again for a window that released it. Returns 1 when it was attached.</summary>
+    [LibraryImport(DLL_NAME, SetLastError = true)]
+    [UnmanagedCallConv(CallConvs = new[]
+    {
+        typeof(CallConvCdecl)
+    })]
+    private static partial byte Photino_AttachBrowser(IntPtr instance);
+
     [LibraryImport(DLL_NAME, SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = new[]
     {
