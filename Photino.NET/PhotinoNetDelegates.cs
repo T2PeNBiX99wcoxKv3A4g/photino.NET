@@ -407,6 +407,11 @@ public partial class PhotinoWindow
         else
             CustomSchemes[scheme] += handler;
 
+        // A handler added after the window exists still needs the native delegate installed; the
+        // scheme itself can only work if it was already in the constructor's list.
+        if (resourceHandler != null && _nativeInstance != IntPtr.Zero)
+            Invoke(EnsureResourceHandler);
+
         return this;
     }
 
