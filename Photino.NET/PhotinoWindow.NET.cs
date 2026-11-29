@@ -1,5 +1,6 @@
 using System.Drawing;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace Photino.NET;
 
@@ -34,6 +35,18 @@ public partial class PhotinoWindow
     private int _minWidth;
 
     private IntPtr _nativeInstance;
+
+    /// <summary>WebView2 arguments added through the typed API, on Windows.</summary>
+    private readonly List<string> _browserArguments = new();
+
+    /// <summary>Whether the typed arguments were already merged into the startup parameters.</summary>
+    private bool _browserArgumentsApplied;
+
+    /// <summary>Whether this window gets a profile of its own when it is created.</summary>
+    private bool _isolateBrowserProfile;
+
+    /// <summary>Whether the isolated profile folder was already chosen.</summary>
+    private bool _isolatedProfileApplied;
 
     //PRIVATE FIELDS
     /// <summary>
@@ -997,6 +1010,46 @@ public partial class PhotinoWindow
     }
 
     /// <summary>
+    ///     Adds one WebView2 browser argument, such as <c>--disable-background-networking</c>.
+    /// </summary>
+    /// <remarks>
+    ///     Windows only. The arguments are passed as WebView2's
+    ///     <c>AdditionalBrowserArguments</c> when the browser environment is created, so they must be
+    ///     set before <see cref="WaitForClose" />. Arguments are profile-wide, not per window.
+    /// </remarks>
+    public PhotinoWindow AddBrowserArgument(string argument)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(argument);
+
+        if (!IsWindowsPlatform)
+            throw new PlatformNotSupportedException("Browser arguments are a WebView2 setting and only apply on Windows.");
+
+        if (_nativeInstance != IntPtr.Zero)
+            throw new InvalidOperationException("Browser arguments cannot be changed after the Photino window is initialized.");
+
+        _browserArguments.Add(argument);
+        return this;
+    }
+
+    /// <summary>
+    ///     Replaces the WebView2 browser arguments. See <see cref="AddBrowserArgument" />.
+    /// </summary>
+    public PhotinoWindow SetBrowserArguments(params string[] arguments)
+    {
+        ArgumentNullException.ThrowIfNull(arguments);
+
+        if (!IsWindowsPlatform)
+            throw new PlatformNotSupportedException("Browser arguments are a WebView2 setting and only apply on Windows.");
+
+        if (_nativeInstance != IntPtr.Zero)
+            throw new InvalidOperationException("Browser arguments cannot be changed after the Photino window is initialized.");
+
+        _browserArguments.Clear();
+        _browserArguments.AddRange(arguments.Where(argument => !string.IsNullOrWhiteSpace(argument)));
+        return this;
+    }
+
+    /// <summary>
     ///     Gets or sets an HTML string that the browser control will render when initialized.
     ///     Default is none.
     /// </summary>
@@ -1072,6 +1125,38 @@ public partial class PhotinoWindow
                 _startupParameters.TemporaryFilesPath = value;
             }
         }
+    }
+
+    /// <summary>
+    ///     Gets or sets whether this window uses a browser profile of its own.
+    /// </summary>
+    /// <remarks>
+    ///     A profile holds cookies, cache, storage and the WebView2 environment. Windows share one
+    ///     profile by default; set this when a window needs an isolated profile, or when it needs a
+    ///     custom scheme set that other windows do not have. The native layer creates a unique
+    ///     folder under <see cref="TemporaryFilesPath" /> (or under the temporary directory when that
+    ///     is empty).
+    /// </remarks>
+    public bool IsolateBrowserProfile
+    {
+        get => _isolateBrowserProfile;
+        set
+        {
+            if (_nativeInstance != IntPtr.Zero)
+                throw new ApplicationException($"{nameof(IsolateBrowserProfile)} cannot be changed after Photino Window is initialized");
+
+            _isolateBrowserProfile = value;
+        }
+    }
+
+    /// <summary>
+    ///     Makes this window use a browser profile of its own. See <see cref="IsolateBrowserProfile" />.
+    /// </summary>
+    public PhotinoWindow SetIsolateBrowserProfile(bool isolate = true)
+    {
+        Log($".SetIsolateBrowserProfile({isolate})");
+        IsolateBrowserProfile = isolate;
+        return this;
     }
 
     /// <summary>
@@ -2293,6 +2378,142 @@ public partial class PhotinoWindow
         return this;
     }
 
+    /// <summary>Merges the typed WebView2 arguments into the startup parameters once.</summary>
+    private void ApplyBrowserArguments()
+    {
+        if (_browserArgumentsApplied || _browserArguments.Count == 0)
+            return;
+
+        _browserArgumentsApplied = true;
+
+        if (!IsWindowsPlatform)
+            return;
+
+        _startupParameters.BrowserControlInitParameters = CombineBrowserArguments(
+            _startupParameters.BrowserControlInitParameters,
+            _browserArguments);
+    }
+
+    private static string? CombineBrowserArguments(string? existing, IEnumerable<string> added)
+    {
+        var arguments = string.Join(' ', added.Select(QuoteBrowserArgument));
+
+        if (string.IsNullOrWhiteSpace(arguments))
+            return existing;
+
+        return string.IsNullOrWhiteSpace(existing) ? arguments : $"{existing} {arguments}";
+    }
+
+    /// <summary>Gives this window a unique profile folder once, before it is created.</summary>
+    private void ApplyIsolatedProfile()
+    {
+        if (_isolatedProfileApplied || !_isolateBrowserProfile)
+            return;
+
+        _isolatedProfileApplied = true;
+
+        var basePath = _startupParameters.TemporaryFilesPath;
+        if (string.IsNullOrWhiteSpace(basePath))
+            basePath = Path.Combine(Path.GetTempPath(), "Photino");
+
+        _startupParameters.TemporaryFilesPath = Path.Combine(basePath, $"window-{Guid.NewGuid():N}");
+    }
+
+    /// <summary>Quotes one argument the way the WebView2 command line parses it.</summary>
+    private static string QuoteBrowserArgument(string argument)
+    {
+        if (!argument.Any(char.IsWhiteSpace) && !argument.Contains('"'))
+            return argument;
+
+        var quoted = new StringBuilder("\"");
+        var backslashes = 0;
+
+        foreach (var character in argument)
+        {
+            switch (character)
+            {
+                case '\\':
+                    backslashes++;
+                    continue;
+                case '"':
+                    quoted.Append('\\', backslashes * 2 + 1);
+                    quoted.Append('"');
+                    backslashes = 0;
+                    continue;
+                default:
+                    quoted.Append('\\', backslashes);
+                    backslashes = 0;
+                    quoted.Append(character);
+                    break;
+            }
+        }
+
+        quoted.Append('\\', backslashes * 2);
+        quoted.Append('"');
+        return quoted.ToString();
+    }
+
+    /// <summary>
+    ///     Starts the browser environment/context before a window exists, so its startup overlaps
+    ///     with the rest of the application's initialization.
+    /// </summary>
+    /// <remarks>
+    ///     The options must match the window that is created later: profile, browser arguments and
+    ///     custom schemes. A different key simply starts a separate environment. On Windows,
+    ///     WebView2 cannot add a custom scheme to a profile whose environment already exists, so an
+    ///     app that prewarms must include the same schemes the window will use. Call it from the
+    ///     thread that will create the window.
+    /// </remarks>
+    public static bool Prewarm(PhotinoPrewarmOptions? options = null)
+    {
+        options ??= new PhotinoPrewarmOptions();
+
+        var parameters = new PhotinoNativeParameters
+        {
+            TemporaryFilesPath = options.TemporaryFilesPath,
+            BrowserControlInitParameters = CombineBrowserArguments(null, options.BrowserArguments),
+            CustomSchemeNames = new string[16]
+        };
+
+        var index = 0;
+        foreach (var scheme in options.CustomSchemes.Take(16))
+            parameters.CustomSchemeNames[index++] = scheme;
+
+        if (IsWindowsPlatform && !string.IsNullOrWhiteSpace(options.WebView2RuntimePath))
+            Photino_setWebView2RuntimePath_win32(IntPtr.Zero, options.WebView2RuntimePath);
+
+        return TryPrewarm(parameters);
+    }
+
+    /// <summary>
+    ///     Whether <see cref="WaitForClose" /> warms the environment as soon as the final profile,
+    ///     browser arguments and schemes are known. Default is true. Call <see cref="Prewarm" />
+    ///     earlier for a larger overlap with application startup.
+    /// </summary>
+    public static bool PrewarmEnabled { get; set; } = true;
+
+    private static bool TryPrewarm(PhotinoNativeParameters parameters)
+    {
+        var size = Marshal.SizeOf<PhotinoNativeParameters>();
+        var memory = Marshal.AllocHGlobal(size);
+
+        try
+        {
+            Marshal.StructureToPtr(parameters, memory, false);
+            return Photino_Prewarm(memory) != 0;
+        }
+        catch (EntryPointNotFoundException)
+        {
+            // A native library without the prewarm export simply starts in the constructor.
+            return false;
+        }
+        finally
+        {
+            Marshal.DestroyStructure<PhotinoNativeParameters>(memory);
+            Marshal.FreeHGlobal(memory);
+        }
+    }
+
     //NON-FLUENT METHODS - CAN ONLY BE CALLED AFTER WINDOW IS INITIALIZED
     //ONE OF THESE 2 METHODS *MUST* BE CALLED TO CREATE THE WINDOW
 
@@ -2322,6 +2543,16 @@ public partial class PhotinoWindow
         if (errors.Count == 0)
         {
             OnWindowCreating();
+
+            // OnWindowCreating can still change these before the native window exists.
+            ApplyBrowserArguments();
+            ApplyIsolatedProfile();
+
+            // The final profile and scheme list are known here, so the environment can start
+            // before the constructor and be reused by it.
+            if (PrewarmEnabled)
+                TryPrewarm(_startupParameters);
+
             try //All C++ exceptions will bubble up to here.
             {
                 _nativeType = NativeLibrary.GetMainProgramHandle();

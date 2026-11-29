@@ -41,6 +41,18 @@ If you want to build this library itself, you will need:
  * The native layer built from `../photino.Native.rs` and copied beside the app, or through
    `build-and-copy` below. The managed project no longer pulls a `Photino.Native` NuGet package.
 
+## Browser profiles and startup
+
+- `TemporaryFilesPath` selects the browser profile (cookies, cache, storage). Windows with the
+  same path share one profile; a different path gets its own. `IsolateBrowserProfile` creates a
+  unique profile per window, which is also how a window can use a custom scheme set no other window
+  has (WebView2 fixes a profile's scheme list when its environment is created).
+- `AddBrowserArgument` / `SetBrowserArguments` add WebView2 browser arguments on Windows; they
+  must be set before the window is created and are profile-wide.
+- `PhotinoWindow.Prewarm(options)` starts the browser environment/context before a window exists.
+  `WaitForClose` also warms it automatically once the final profile and schemes are known; set
+  `PrewarmEnabled = false` to opt out.
+
 ## Build and copy
 
 `build-and-copy.ps1` and `build-and-copy.sh` build this library and put `Photino.NET.dll`

@@ -36,6 +36,13 @@ public partial class PhotinoWindow
     })]
     private static partial IntPtr Photino_ctor(IntPtr parameters);
 
+    [LibraryImport(DLL_NAME, SetLastError = true)]
+    [UnmanagedCallConv(CallConvs = new[]
+    {
+        typeof(CallConvCdecl)
+    })]
+    private static partial byte Photino_Prewarm(IntPtr parameters);
+
 
     [LibraryImport(DLL_NAME, SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = new[]
