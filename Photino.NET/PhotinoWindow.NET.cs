@@ -665,7 +665,9 @@ public partial class PhotinoWindow
     ///     such as the users camera and microphone. By default, this is set to true.
     /// </summary>
     /// <remarks>
-    ///     This only works on Windows.
+    ///     Setting this on a window that already exists changes what the next request gets, on every
+    ///     platform: Windows answers WebView2's permission request, macOS answers WebKit's media
+    ///     capture request, and Linux answers WebKitGTK's permission request.
     /// </remarks>
     public bool GrantBrowserPermissions
     {
@@ -680,14 +682,13 @@ public partial class PhotinoWindow
         }
         set
         {
-            if (GrantBrowserPermissions != value)
-            {
-                if (_nativeInstance == IntPtr.Zero)
-                    _startupParameters.GrantBrowserPermissions = value;
-                else
-                    throw new ApplicationException(
-                        "GrantBrowserPermissions can only be set before the native window is instantiated.");
-            }
+            if (GrantBrowserPermissions == value)
+                return;
+
+            if (_nativeInstance == IntPtr.Zero)
+                _startupParameters.GrantBrowserPermissions = value;
+            else
+                Invoke(() => Photino_SetGrantBrowserPermissions(_nativeInstance, value));
         }
     }
 
