@@ -2318,9 +2318,6 @@ public partial class PhotinoWindow
             ? IntPtr.Zero
             : Parent._nativeInstance;
 
-        // A page served from one of the app's schemes asks for it during the first navigation.
-        EnsureResourceHandler();
-
         var errors = _startupParameters.GetParamErrors();
         if (errors.Count == 0)
         {
@@ -2358,6 +2355,11 @@ public partial class PhotinoWindow
                 throw new ApplicationException(
                     $"Native code exception. Error # {lastError}  See inner exception for details.", ex);
             }
+
+            // A page served from one of the app's schemes asks for it during the first navigation,
+            // which the window starts once the browser is up, so the handler is registered after the
+            // window exists and before that navigation can happen.
+            EnsureResourceHandler();
 
             OnWindowCreated();
 

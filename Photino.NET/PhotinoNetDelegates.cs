@@ -38,10 +38,11 @@ public partial class PhotinoWindow
         object sender, ulong requestId, string method, string url, string requestHeaders,
         ReadOnlyMemory<byte> body);
 
-    /// <summary>The delegate the native side calls; it must outlive every window.</summary>
-    private static CppResourceRequestedDelegate? _resourceRequested;
+    /// <summary>The delegate the native side calls; it must outlive every window, and each window has
+    /// its own, so a request is answered by the window whose page made it.</summary>
+    private CppResourceRequestedDelegate? _resourceRequested;
 
-    private static bool _resourceHandlerInstalled;
+    private bool _resourceHandlerInstalled;
     internal Dictionary<string, NetCustomSchemeDelegate> CustomSchemes = new();
 
     internal Dictionary<string, NetResourceHandler> ResourceHandlers = new();
@@ -410,8 +411,8 @@ public partial class PhotinoWindow
     }
 
     /// <summary>
-    ///     Installs the native handler once. Called before the window exists, because a page served from
-    ///     one of these schemes asks for it during the first navigation.
+    ///     Installs this window's native handler. Called once the window exists and before its first
+    ///     navigation, because a page served from one of these schemes asks for it right away.
     /// </summary>
     private void EnsureResourceHandler()
     {
@@ -423,7 +424,7 @@ public partial class PhotinoWindow
 
         try
         {
-            Photino_SetResourceHandler(Marshal.GetFunctionPointerForDelegate(_resourceRequested));
+            Photino_SetResourceHandler(_nativeInstance, Marshal.GetFunctionPointerForDelegate(_resourceRequested));
         }
         catch (EntryPointNotFoundException)
         {

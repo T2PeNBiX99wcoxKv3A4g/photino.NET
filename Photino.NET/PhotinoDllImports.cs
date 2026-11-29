@@ -50,7 +50,7 @@ public partial class PhotinoWindow
     {
         typeof(CallConvCdecl)
     })]
-    static partial void Photino_SetResourceHandler(IntPtr handler);
+    static partial void Photino_SetResourceHandler(IntPtr instance, IntPtr handler);
 
     [LibraryImport(DLL_NAME, SetLastError = true)]
     [UnmanagedCallConv(CallConvs = new[]
