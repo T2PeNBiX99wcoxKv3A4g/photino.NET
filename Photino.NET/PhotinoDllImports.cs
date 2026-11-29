@@ -283,6 +283,14 @@ public partial class PhotinoWindow
     })]
     static partial void Photino_NavigateToString(IntPtr instance, string content);
 
+    /// <summary>Drops (or restores) the renderer of the page. Returns 1 when the platform did it.</summary>
+    [LibraryImport(DLL_NAME, SetLastError = true)]
+    [UnmanagedCallConv(CallConvs = new[]
+    {
+        typeof(CallConvCdecl)
+    })]
+    private static partial byte Photino_SetPageSuspended(IntPtr instance, byte suspended);
+
     [LibraryImport(DLL_NAME, SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
     [UnmanagedCallConv(CallConvs = new[]
     {

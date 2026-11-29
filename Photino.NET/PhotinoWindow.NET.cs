@@ -1594,6 +1594,30 @@ public partial class PhotinoWindow
     }
 
     /// <summary>
+    ///     Drops the page's renderer while the window is out of sight, or brings it back.
+    /// </summary>
+    /// <remarks>
+    ///     This is for an app that stays in the background: a hidden interface is the largest part of
+    ///     its memory. A platform that can freeze the page (Windows) keeps it and restores it without a
+    ///     reload; one that can only drop it (Linux) loads the page again on resume, so the page
+    ///     reports ready a second time.
+    /// </remarks>
+    /// <param name="suspended">True to drop the page, false to bring it back.</param>
+    /// <returns>What the platform did; see <see cref="PhotinoPageState" />.</returns>
+    public PhotinoPageState SetPageSuspended(bool suspended)
+    {
+        Log($".SetPageSuspended({suspended})");
+
+        if (_nativeInstance == IntPtr.Zero)
+            return PhotinoPageState.Unsupported;
+
+        var state = PhotinoPageState.Unsupported;
+        Invoke(() => state = (PhotinoPageState)Photino_SetPageSuspended(_nativeInstance,
+            suspended ? (byte)1 : (byte)0));
+        return state;
+    }
+
+    /// <summary>
     ///     Centers the native window on the primary display.
     /// </summary>
     /// <remarks>
