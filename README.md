@@ -28,9 +28,14 @@ Photino is the lightest cross-platform framework. Compared to Electron, a Photin
 ## <span>Photino.</span>NET
 
 This project is the managed wrapper for the Photino native ABI, which makes it available on
-Windows, macOS and Linux. The native half is `../photino.Native.rs`; this fork is consumed as a
-project or binary reference (for example through `build-and-copy`) and does not pull a
-`Photino.Native` NuGet package.
+Windows, macOS and Linux. The native half is `../photino.Native.rs`.
+
+It is published to GitHub Packages as **`Photino.NET.Rs`**, which depends on **`Photino.Native.Rs`**,
+so one install brings the libraries for the right runtime. Applications that build this project
+themselves instead copy the native file beside the executable with `build-and-copy` below.
+
+`Photino.NET.Rs` is not the official `Photino.NET` package and does not depend on the official
+`Photino.Native`: it carries this fork, whose native half is the Rust implementation.
 
 If you add a system call to the native layer, this repo hooks it up and exposes it to managed code.
 
@@ -39,7 +44,8 @@ If you add a system call to the native layer, this repo hooks it up and exposes 
 If you want to build this library itself, you will need:
  * Windows 10+, Mac 10.15+, or Linux (Tested with Ubuntu 18.04+)
  * The native layer built from `../photino.Native.rs` and copied beside the app, or through
-   `build-and-copy` below. The managed project no longer pulls a `Photino.Native` NuGet package.
+   `build-and-copy` below. A plain build does not restore anything from GitHub Packages; only
+   packing with `-p:PhotinoNativeRuntimeVersion=<version>` adds the `Photino.Native.Rs` dependency.
 
 ## Browser profiles and startup
 
