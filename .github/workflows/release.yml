@@ -20,6 +20,9 @@ on:
 
 permissions:
   contents: write
+  # nuget.org is not an option: the package id belongs to upstream. GitHub Packages namespaces
+  # every package under the owner instead, so the shared workflow publishes it there.
+  packages: write
 
 concurrency:
   group: release-${{ github.ref }}
@@ -30,37 +33,12 @@ jobs:
     uses: T2PeNBiX99wcoxKv3A4g/Release-Workflows/.github/workflows/csharp_library_release.yml@main
     permissions:
       contents: write
+      packages: write
     secrets: inherit
     with:
       project_path: ./Photino.NET/Photino.NET.csproj
       version_file_path: ./Photino.NET/Photino.NET.csproj
       version_keyword: Version
       dotnet_version: '11.0.x'
+      publish_github_packages: true
       filename: Photino.NET
-
-  # nuget.org is not an option: the package id belongs to upstream. GitHub Packages namespaces
-  # every package under the owner instead, so the same id is fine there.
-  publish-packages:
-    name: Publish to GitHub Packages
-    needs: [ release ]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - name: Download the built package
-        uses: actions/download-artifact@v8
-        with:
-          name: Photino.NET
-          path: packages
-
-      - name: Push to GitHub Packages
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          OWNER: ${{ github.repository_owner }}
-        run: |
-          set -euo pipefail
-          dotnet nuget push "packages/*.nupkg" \
-            --api-key "$GITHUB_TOKEN" \
-            --source "https://nuget.pkg.github.com/$OWNER/index.json" \
-            --skip-duplicate
