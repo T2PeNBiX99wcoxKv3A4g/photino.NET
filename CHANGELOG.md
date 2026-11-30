@@ -1,5 +1,19 @@
 # Changelog
 
+## [4.2.0](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET/compare/v4.1.0..v4.2.0) - 2026-11-30
+
+### ⛰️  Features
+
+- Publish the managed package as Photino.NET.Rs - ([0c2b86d](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET/commit/0c2b86d49ae45902e774ef17805170d2a7f7ca22))
+
+### Action
+
+- Update version and update `CHANGELOG.md` - ([ab375ee](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET/commit/ab375ee8dc409f2a20e37eff7a58a22fd3f4da74))
+
+## New Contributors ❤️
+
+* @github-actions[bot] made their first contribution
+
 ## [4.1.0](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET/compare/v4.0.16..v4.1.0) - 2026-11-30
 
 ### ⛰️  Features
