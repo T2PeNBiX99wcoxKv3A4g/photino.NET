@@ -14,7 +14,7 @@
         <RepositoryUrl>https://github.com/tryphotino/photino.NET</RepositoryUrl>
         <Title>Photino.NET</Title>
         <RootNamespace>Photino.NET</RootNamespace>
-        <Version>4.0.16</Version>
+        <Version>4.1.0</Version>
     </PropertyGroup>
 
     <PropertyGroup>
