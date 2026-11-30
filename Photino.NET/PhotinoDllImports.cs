@@ -118,6 +118,14 @@ public partial class PhotinoWindow
     {
         typeof(CallConvCdecl)
     })]
+    private static partial void Photino_GetBrowserAcceleratorKeysEnabled(IntPtr instance,
+        [MarshalAs(UnmanagedType.I1)] out bool enabled);
+
+    [LibraryImport(DLL_NAME, SetLastError = true)]
+    [UnmanagedCallConv(CallConvs = new[]
+    {
+        typeof(CallConvCdecl)
+    })]
     private static partial void Photino_GetFullScreen(IntPtr instance, [MarshalAs(UnmanagedType.I1)] out bool fullScreen);
 
     [LibraryImport(DLL_NAME, SetLastError = true)]
@@ -351,6 +359,14 @@ public partial class PhotinoWindow
         typeof(CallConvCdecl)
     })]
     static partial void Photino_SetDevToolsEnabled(IntPtr instance, [MarshalAs(UnmanagedType.I1)] bool enabled);
+
+    [LibraryImport(DLL_NAME, SetLastError = true)]
+    [UnmanagedCallConv(CallConvs = new[]
+    {
+        typeof(CallConvCdecl)
+    })]
+    static partial void Photino_SetBrowserAcceleratorKeysEnabled(IntPtr instance,
+        [MarshalAs(UnmanagedType.I1)] bool enabled);
 
     [LibraryImport(DLL_NAME, SetLastError = true)]
     [UnmanagedCallConv(CallConvs = new[]

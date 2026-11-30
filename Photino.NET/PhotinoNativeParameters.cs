@@ -224,6 +224,12 @@ internal struct PhotinoNativeParameters
     /// </summary>
     [MarshalAs(UnmanagedType.I1)] internal bool NotificationsEnabled;
 
+    /// <summary>
+    ///     WINDOWS: OPTIONAL: If true, the browser control handles its own keyboard shortcuts (F5, Ctrl+R, F12,
+    ///     Ctrl+P, …). Default is true. The other platforms have no browser accelerators, so the flag is ignored there.
+    /// </summary>
+    [MarshalAs(UnmanagedType.I1)] internal bool BrowserAcceleratorKeysEnabled;
+
 
     /// <summary>
     ///     Set when GetParamErrors() is called, prior to initializing the native window. It is a check to make sure the

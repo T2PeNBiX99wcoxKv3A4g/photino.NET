@@ -78,6 +78,7 @@ public partial class PhotinoWindow
         SmoothScrollingEnabled = true,
         IgnoreCertificateErrorsEnabled = false,
         NotificationsEnabled = true,
+        BrowserAcceleratorKeysEnabled = true,
         TemporaryFilesPath = IsWindowsPlatform
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Photino")
             : null,
@@ -409,6 +410,35 @@ public partial class PhotinoWindow
                 else
                     Invoke(() => Photino_SetDevToolsEnabled(_nativeInstance, value));
             }
+        }
+    }
+
+    /// <summary>
+    ///     When true, the browser control handles its own keyboard shortcuts (F5, Ctrl+R, F12, Ctrl+P, …).
+    ///     Only WebView2 has any: the other platforms' browsers never implemented them, so the flag is
+    ///     stored and ignored there.
+    ///     By default, this is set to true.
+    /// </summary>
+    public bool BrowserAcceleratorKeysEnabled
+    {
+        get
+        {
+            if (_nativeInstance == IntPtr.Zero || !IsWindowsPlatform)
+                return _startupParameters.BrowserAcceleratorKeysEnabled;
+
+            var enabled = false;
+            Invoke(() => Photino_GetBrowserAcceleratorKeysEnabled(_nativeInstance, out enabled));
+            return enabled;
+        }
+        set
+        {
+            if (BrowserAcceleratorKeysEnabled == value)
+                return;
+
+            if (_nativeInstance == IntPtr.Zero || !IsWindowsPlatform)
+                _startupParameters.BrowserAcceleratorKeysEnabled = value;
+            else
+                Invoke(() => Photino_SetBrowserAcceleratorKeysEnabled(_nativeInstance, value));
         }
     }
 
@@ -1858,6 +1888,22 @@ public partial class PhotinoWindow
     {
         Log($".SetDevTools({enabled})");
         DevToolsEnabled = enabled;
+        return this;
+    }
+
+    /// <summary>
+    ///     When true, the browser control handles its own keyboard shortcuts (F5, Ctrl+R, F12, Ctrl+P, …).
+    ///     Only WebView2 has any: the other platforms' browsers never implemented them.
+    ///     By default, this is set to true.
+    /// </summary>
+    /// <returns>
+    ///     Returns the current <see cref="PhotinoWindow" /> instance.
+    /// </returns>
+    /// <param name="enabled">Whether the browser's own keyboard shortcuts should be available</param>
+    public PhotinoWindow SetBrowserAcceleratorKeysEnabled(bool enabled)
+    {
+        Log($".SetBrowserAcceleratorKeysEnabled({enabled})");
+        BrowserAcceleratorKeysEnabled = enabled;
         return this;
     }
 
