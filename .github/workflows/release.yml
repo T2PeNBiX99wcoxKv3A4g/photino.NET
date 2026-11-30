@@ -1,0 +1,39 @@
+name: Release
+
+# A push to master releases: the version in the project file is bumped from the commits since
+# the last tag, CHANGELOG.md is regenerated, and the package and its DLL are attached to the
+# release. The last tag (v4.0.16) comes from upstream, so numbering continues from there
+# instead of starting at 0.0.1.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - "README.md"
+      - "LICENSE"
+      - ".gitignore"
+      - ".github/workflows/dependabot-auto-merge.yml"
+      - "build-and-copy.config.example.json"
+      - "build-and-copy.ps1"
+      - "build-and-copy.sh"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    uses: T2PeNBiX99wcoxKv3A4g/Release-Workflows/.github/workflows/csharp_library_release.yml@main
+    permissions:
+      contents: write
+    secrets: inherit
+    with:
+      project_path: ./Photino.NET/Photino.NET.csproj
+      version_file_path: ./Photino.NET/Photino.NET.csproj
+      version_keyword: Version
+      dotnet_version: '11.0.x'
+      filename: Photino.NET
