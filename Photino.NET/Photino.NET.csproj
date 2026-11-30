@@ -3,16 +3,18 @@
     <PropertyGroup>
         <Authors>TryPhotino</Authors>
         <Company>TryPhotino</Company>
-        <Description>.NET 8/9/10/11 app that opens native OS windows hosting web UI on Windows, Mac, and Linux (without Blazor support)</Description>
+        <Description>.NET 8/9/10/11 app that opens native OS windows hosting web UI on Windows, Mac, and Linux (without Blazor support). Unofficial fork: the native half is the Rust implementation in photino.Native.rs, not the official Photino.Native.</Description>
         <GenerateNuspecDependsOn>$(GenerateNuspecDependsOn);SetPackageVersion</GenerateNuspecDependsOn>
         <GeneratePackageOnBuild>false</GeneratePackageOnBuild>
-        <PackageDescription>.NET 8/9/10/11 app that opens native OS windows hosting web UI on Windows, Mac, and Linux (without Blazor support)</PackageDescription>
-        <PackageId>Photino.NET</PackageId>
+        <PackageDescription>.NET 8/9/10/11 app that opens native OS windows hosting web UI on Windows, Mac, and Linux (without Blazor support). Unofficial fork: the native half is the Rust implementation in photino.Native.rs, not the official Photino.Native.</PackageDescription>
+        <!-- Distinct from the official Photino.NET: the id has to be unique, or a restore that also sees
+             nuget.org could pick the upstream package by version and lose the native dependency. -->
+        <PackageId>Photino.NET.Rs</PackageId>
         <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
         <Product>Photino.NET</Product>
-        <PackageProjectUrl>https://github.com/tryphotino/photino.NET</PackageProjectUrl>
-        <RepositoryUrl>https://github.com/tryphotino/photino.NET</RepositoryUrl>
-        <Title>Photino.NET</Title>
+        <PackageProjectUrl>https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET</RepositoryUrl>
+        <Title>Photino.NET.Rs</Title>
         <RootNamespace>Photino.NET</RootNamespace>
         <Version>4.1.0</Version>
     </PropertyGroup>
@@ -26,6 +28,11 @@
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
         <Copyright>Copyright (C) 2025</Copyright>
     </PropertyGroup>
+
+    <ItemGroup Condition="'$(PhotinoNativeRuntimeVersion)' != ''">
+        <!-- Set only when packing: a plain build of this library needs neither the feed nor the package. -->
+        <PackageReference Include="Photino.Native.Rs" Version="$(PhotinoNativeRuntimeVersion)"/>
+    </ItemGroup>
 
     <Target Name="SetPackageVersion" DependsOnTargets="Build">
         <PropertyGroup>

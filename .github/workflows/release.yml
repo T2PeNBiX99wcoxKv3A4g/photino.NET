@@ -2,8 +2,8 @@ name: Release
 
 # A push to master releases: the version in the project file is bumped from the commits since
 # the last tag, CHANGELOG.md is regenerated, the package and its DLL are attached to the release,
-# and the package is also pushed to this repository's GitHub Packages feed. The last tag (v4.0.16)
-# comes from upstream, so numbering continues from there instead of starting at 0.0.1.
+# and the package is pushed to GitHub Packages. The package depends on Photino.Native.Rs, so the
+# native version is read from that repository's latest release instead of being written here.
 on:
   workflow_dispatch:
   push:
@@ -29,7 +29,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # The managed package follows whatever native release is current, so nobody has to edit the
+  # project file when the library moves.
+  native-version:
+    name: Read the native version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - name: Read the latest release of photino.Native.rs
+        id: tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository_owner }}/photino.Native.rs
+        run: |
+          tag=$(gh release view --repo "$REPO" --json tagName --jq .tagName)
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
   release:
+    needs: [ native-version ]
     uses: T2PeNBiX99wcoxKv3A4g/Release-Workflows/.github/workflows/csharp_library_release.yml@main
     permissions:
       contents: write
@@ -41,4 +61,7 @@ jobs:
       version_keyword: Version
       dotnet_version: '11.0.x'
       publish_github_packages: true
+      pack_properties: |
+        PhotinoNativeRuntimeVersion=${{ needs['native-version'].outputs.version }}
+      nuget_feed_owner: ${{ github.repository_owner }}
       filename: Photino.NET
