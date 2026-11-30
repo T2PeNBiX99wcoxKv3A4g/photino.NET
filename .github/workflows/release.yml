@@ -1,9 +1,9 @@
 name: Release
 
 # A push to master releases: the version in the project file is bumped from the commits since
-# the last tag, CHANGELOG.md is regenerated, and the package and its DLL are attached to the
-# release. The last tag (v4.0.16) comes from upstream, so numbering continues from there
-# instead of starting at 0.0.1.
+# the last tag, CHANGELOG.md is regenerated, the package and its DLL are attached to the release,
+# and the package is also pushed to this repository's GitHub Packages feed. The last tag (v4.0.16)
+# comes from upstream, so numbering continues from there instead of starting at 0.0.1.
 on:
   workflow_dispatch:
   push:
@@ -37,3 +37,30 @@ jobs:
       version_keyword: Version
       dotnet_version: '11.0.x'
       filename: Photino.NET
+
+  # nuget.org is not an option: the package id belongs to upstream. GitHub Packages namespaces
+  # every package under the owner instead, so the same id is fine there.
+  publish-packages:
+    name: Publish to GitHub Packages
+    needs: [ release ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Download the built package
+        uses: actions/download-artifact@v8
+        with:
+          name: Photino.NET
+          path: packages
+
+      - name: Push to GitHub Packages
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          dotnet nuget push "packages/*.nupkg" \
+            --api-key "$GITHUB_TOKEN" \
+            --source "https://nuget.pkg.github.com/$OWNER/index.json" \
+            --skip-duplicate
