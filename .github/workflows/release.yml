@@ -84,15 +84,15 @@ jobs:
         env:
           NATIVE_VERSION: ${{ needs['native-version'].outputs.version }}
         run: |
+          dotnet restore Photino.NET.Tests/Photino.NET.Tests.csproj `
+            -p:PhotinoNativeRuntimeVersion=$env:NATIVE_VERSION
+
           $native = Join-Path $env:USERPROFILE ".nuget\packages\photino.native.rs\$env:NATIVE_VERSION\runtimes\win-x64\native\Photino.Native.dll"
           if (-not (Test-Path $native)) {
             throw "Photino.Native.Rs $env:NATIVE_VERSION has no win-x64 library at $native"
           }
 
           $env:PHOTINO_NATIVE_DLL = $native
-
-          dotnet restore Photino.NET.Tests/Photino.NET.Tests.csproj `
-            -p:PhotinoNativeRuntimeVersion=$env:NATIVE_VERSION
 
           dotnet test Photino.NET.Tests/Photino.NET.Tests.csproj `
             --no-restore `
