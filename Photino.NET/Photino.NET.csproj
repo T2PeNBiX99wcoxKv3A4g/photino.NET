@@ -12,8 +12,8 @@
         <PackageId>Photino.NET.Rs</PackageId>
         <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
         <Product>Photino.NET</Product>
-        <PackageProjectUrl>https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET</PackageProjectUrl>
-        <RepositoryUrl>https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET</RepositoryUrl>
+        <PackageProjectUrl>https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs</PackageProjectUrl>
+        <RepositoryUrl>https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs</RepositoryUrl>
         <Title>Photino.NET.Rs</Title>
         <RootNamespace>Photino.NET</RootNamespace>
         <Version>4.3.0</Version>
