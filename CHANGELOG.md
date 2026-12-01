@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.4.1](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/compare/v4.4.0..v4.4.1) - 2026-12-01
+
+### ⚙️ Miscellaneous Tasks
+
+- Restore the native package before looking for its library - ([dc28c62](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/commit/dc28c62e978b2bc67ff6df54ef7b912d831c84d3))
+- Check the native record layout before a release is packed - ([bcc5eb7](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/commit/bcc5eb72b245d785539dc184d71dcc1c370ac25e))
+
+### Action
+
+- Update version and update `CHANGELOG.md` - ([fe3bb0d](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/commit/fe3bb0d964e73dccefc4cbd15b5a10731daf03c7))
+
+
 ## [4.4.0](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/compare/v4.3.1..v4.4.0) - 2026-12-01
 
 ### ⛰️  Features
