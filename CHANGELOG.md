@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.4.2](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/compare/v4.4.1..v4.4.2) - 2026-12-01
+
+### 🐛 Bug Fixes
+
+- Let a frame-keeping chromeless window use the OS defaults - ([1c782b4](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/commit/1c782b4e00b115457385d753812070af51be92f1))
+
+### Action
+
+- Update version and update `CHANGELOG.md` - ([c6d441a](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/commit/c6d441a6c8c8eb0782783ebf1e2406c49c807f25))
+
+
 ## [4.4.1](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/compare/v4.4.0..v4.4.1) - 2026-12-01
 
 ### ⚙️ Miscellaneous Tasks
