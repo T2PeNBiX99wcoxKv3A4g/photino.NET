@@ -26,6 +26,17 @@ public delegate byte CppDecisionDelegate(string uri, IntPtr state);
 [UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
 public delegate void CppTextDelegate(string uri, IntPtr state);
 
+/// <summary>Returns 0 for the default decision, 1 to allow, 2 to deny.</summary>
+[UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
+public delegate byte CppPermissionDelegate(byte kind, string origin, IntPtr state);
+
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+public delegate void CppProcessFailedDelegate(byte kind, IntPtr state);
+
+/// <summary>1 when the script ran; the result is JSON when the engine can produce it.</summary>
+[UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
+public delegate void CppScriptResultDelegate(byte success, string result, IntPtr state);
+
 [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 public delegate void CppStateChangedDelegate(byte oldState, byte newState, IntPtr state);
 
@@ -146,6 +157,26 @@ internal struct PhotinoNotificationParameters
     [MarshalAs(UnmanagedType.FunctionPtr)] internal CppNotificationIdDelegate FailedHandler;
 
     internal IntPtr State;
+}
+
+/// <summary>What the application asks for when it shows a notification.</summary>
+[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+internal struct PhotinoNotificationShowParameters
+{
+    internal uint Size;
+    internal uint AbiVersion;
+
+    [MarshalAs(UnmanagedType.LPUTF8Str)] internal string Title;
+
+    [MarshalAs(UnmanagedType.LPUTF8Str)] internal string Body;
+
+    [MarshalAs(UnmanagedType.LPUTF8Str)] internal string Icon;
+
+    [MarshalAs(UnmanagedType.LPUTF8Str)] internal string ButtonLabel;
+
+    [MarshalAs(UnmanagedType.LPUTF8Str)] internal string InputPlaceholder;
+
+    [MarshalAs(UnmanagedType.LPUTF8Str)] internal string InputButtonLabel;
 }
 
 /// <summary>The runtime diagnostics record the native side fills in.</summary>

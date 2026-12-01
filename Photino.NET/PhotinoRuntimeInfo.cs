@@ -193,3 +193,51 @@ public sealed class PhotinoWebMessageReceivedEventArgs(string message, string ur
     public string Message { get; } = message;
     public string Uri { get; } = uri;
 }
+
+/// <summary>What a page asked permission for.</summary>
+public enum PhotinoPermissionKind : byte
+{
+    Unknown = 0,
+    Media = 1,
+    Geolocation = 2,
+    Notifications = 3,
+    Clipboard = 4,
+    Other = 5
+}
+
+/// <summary>What the application decided about a permission request.</summary>
+public enum PhotinoPermissionState : byte
+{
+    /// <summary>Let the constructor's flag decide, or the engine prompt.</summary>
+    Default = 0,
+
+    Allow = 1,
+    Deny = 2
+}
+
+/// <summary>Which browser process failed.</summary>
+public enum PhotinoProcessFailureKind : byte
+{
+    Unknown = 0,
+    Renderer = 1,
+    Gpu = 2,
+    Utility = 3
+}
+
+/// <summary>A permission the page asked for, which the application can allow or deny.</summary>
+public sealed class PhotinoPermissionRequestEventArgs(PhotinoPermissionKind kind, string origin) : EventArgs
+{
+    public PhotinoPermissionKind Kind { get; } = kind;
+
+    /// <summary>The page that asked, as far as the engine can tell.</summary>
+    public string Origin { get; } = origin;
+
+    /// <summary>What the application decided; <see cref="PhotinoPermissionState.Default" /> leaves it to the engine.</summary>
+    public PhotinoPermissionState State { get; set; }
+}
+
+/// <summary>A browser process that failed.</summary>
+public sealed class PhotinoProcessFailedEventArgs(PhotinoProcessFailureKind kind) : EventArgs
+{
+    public PhotinoProcessFailureKind Kind { get; } = kind;
+}

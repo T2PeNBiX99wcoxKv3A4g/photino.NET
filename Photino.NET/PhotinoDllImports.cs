@@ -821,4 +821,31 @@ public partial class PhotinoWindow
     [LibraryImport(DLL_NAME, SetLastError = true)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
     internal static partial byte Photino_OpenDevTools(IntPtr instance);
+
+    //EXTERNAL LINKS, SCRIPTS, PERMISSIONS AND PROCESS FAILURES
+
+    [LibraryImport(DLL_NAME, SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial byte Photino_OpenExternal(IntPtr instance, string url);
+
+    [LibraryImport(DLL_NAME, SetLastError = true, StringMarshalling = StringMarshalling.Utf8)]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial void Photino_ExecuteScriptAsync(IntPtr instance, string script, IntPtr callback,
+        IntPtr state);
+
+    [LibraryImport(DLL_NAME, SetLastError = true)]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial void Photino_SetPermissionRequestedCallback(IntPtr instance, IntPtr callback);
+
+    [LibraryImport(DLL_NAME, SetLastError = true)]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial void Photino_SetProcessFailedCallback(IntPtr instance, IntPtr callback);
+
+    [LibraryImport(DLL_NAME, SetLastError = true)]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial int Photino_App_ShowNotificationEx(IntPtr parameters);
+
+    [LibraryImport(DLL_NAME, SetLastError = true)]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial nuint Photino_AbiNotificationSize();
 }

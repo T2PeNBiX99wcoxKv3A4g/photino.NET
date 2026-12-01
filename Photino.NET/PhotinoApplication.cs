@@ -280,6 +280,53 @@ public sealed class PhotinoApplication
         return id;
     }
 
+    /// <summary>
+    ///     Shows a notification with one button, and returns its identifier like
+    ///     <see cref="ShowNotification(string, string, string, object)" />. The button is supported on
+    ///     Windows and Linux; on macOS the plain notification is shown instead.
+    /// </summary>
+    public int ShowNotification(string title, string body, string? iconPath, object? state, string? buttonLabel)
+    {
+        if (string.IsNullOrEmpty(buttonLabel))
+            return ShowNotification(title, body, iconPath, state);
+
+        var parameters = new PhotinoNotificationShowParameters
+        {
+            Size = (uint)Marshal.SizeOf<PhotinoNotificationShowParameters>(),
+            AbiVersion = PhotinoNativeParameters.AbiVersionValue,
+            Title = title ?? "",
+            Body = body ?? "",
+            Icon = iconPath ?? "",
+            ButtonLabel = buttonLabel,
+            InputPlaceholder = "",
+            InputButtonLabel = ""
+        };
+
+        var size = Marshal.SizeOf<PhotinoNotificationShowParameters>();
+        var memory = Marshal.AllocHGlobal(size);
+        int id;
+
+        try
+        {
+            Marshal.StructureToPtr(parameters, memory, false);
+            id = Photino_App_ShowNotificationEx(memory);
+        }
+        finally
+        {
+            Marshal.DestroyStructure<PhotinoNotificationShowParameters>(memory);
+            Marshal.FreeHGlobal(memory);
+        }
+
+        if (id > 0 && state is not null)
+            lock (_gate)
+                _notificationStates[id] = state;
+
+        return id;
+    }
+
+    /// <summary>Opens a URL in the user's default browser, without needing a window.</summary>
+    public static bool OpenExternal(string url) => Photino_OpenExternal(IntPtr.Zero, url) != 0;
+
     /// <summary>Whether the WebView2 runtime is installed. Always false on the other platforms.</summary>
     public static bool IsWebView2RuntimeAvailable() => Photino_IsWebView2RuntimeAvailable() != 0;
 

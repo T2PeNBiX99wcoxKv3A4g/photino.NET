@@ -340,8 +340,81 @@ public partial class PhotinoWindow
         return opened != 0;
     }
 
-    //CHROMELESS REGIONS (Linux)
+    /// <summary>Raised when the page asks for a permission; set <see cref="PhotinoPermissionRequestEventArgs.State" /> to decide.</summary>
+    public event EventHandler<PhotinoPermissionRequestEventArgs>? PermissionRequested;
 
+    /// <summary>Raised when a browser process fails, so the application can reload or report it.</summary>
+    public event EventHandler<PhotinoProcessFailedEventArgs>? ProcessFailed;
+
+    /// <summary>Opens a URL in the user's default browser.</summary>
+    public bool OpenExternal(string url)
+    {
+        if (_nativeInstance == IntPtr.Zero)
+            return false;
+
+        byte opened = 0;
+        Invoke(() => opened = Photino_OpenExternal(_nativeInstance, url));
+
+        return opened != 0;
+    }
+
+    /// <summary>
+    ///     Runs a script and completes with its result: JSON where the engine can produce it, and
+    ///     null when the script could not run.
+    /// </summary>
+    public Task<string?> ExecuteScriptAsync(string script)
+    {
+        if (_nativeInstance == IntPtr.Zero)
+            return Task.FromResult<string?>(null);
+
+        var completion = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var handle = GCHandle.Alloc(completion);
+        var pointer = GCHandle.ToIntPtr(handle);
+
+        var callback = new CppScriptResultDelegate((success, result, state) =>
+        {
+            if (ScriptCallbacks.TryRemove(state, out var entry))
+                entry.Handle.Free();
+
+            completion.TrySetResult(success != 0 ? result : null);
+        });
+
+        ScriptCallbacks[pointer] = (callback, handle);
+
+        Invoke(() => Photino_ExecuteScriptAsync(_nativeInstance, script,
+            Marshal.GetFunctionPointerForDelegate(callback), pointer));
+
+        return completion.Task;
+    }
+
+    private static byte OnPermissionRequested(byte kind, string origin, IntPtr state)
+    {
+        var window = FromState(state);
+        var args = new PhotinoPermissionRequestEventArgs((PhotinoPermissionKind)kind, origin ?? "");
+
+        window?.PermissionRequested?.Invoke(window, args);
+
+        return (byte)(args?.State ?? PhotinoPermissionState.Default);
+    }
+
+    private static void OnProcessFailed(byte kind, IntPtr state)
+    {
+        var window = FromState(state);
+
+        window?.ProcessFailed?.Invoke(window, new PhotinoProcessFailedEventArgs((PhotinoProcessFailureKind)kind));
+    }
+
+    private static PhotinoWindow? FromState(IntPtr state) =>
+        state == IntPtr.Zero ? null : GCHandle.FromIntPtr(state).Target as PhotinoWindow;
+
+    // Kept until the engine answers, so the delegate and the completion it carries stay alive.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<IntPtr, (CppScriptResultDelegate Callback, GCHandle Handle)>
+        ScriptCallbacks = new();
+
+    internal static readonly CppPermissionDelegate PermissionCallback = OnPermissionRequested;
+    internal static readonly CppProcessFailedDelegate ProcessFailedCallback = OnProcessFailed;
+
+    //CHROMELESS REGIONS (Linux)
     /// <summary>
     ///     Sets one band across the top of a chromeless window as its title bar, which is what makes
     ///     the window draggable on Wayland. The band follows the window size.

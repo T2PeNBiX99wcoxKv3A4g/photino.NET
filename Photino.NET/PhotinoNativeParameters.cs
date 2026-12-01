@@ -78,6 +78,10 @@ internal struct PhotinoNativeParameters
 
     [MarshalAs(UnmanagedType.FunctionPtr)] internal CppTextDelegate InitialContentLoadedHandler;
 
+    [MarshalAs(UnmanagedType.FunctionPtr)] internal CppPermissionDelegate PermissionRequestedHandler;
+
+    [MarshalAs(UnmanagedType.FunctionPtr)] internal CppProcessFailedDelegate ProcessFailedHandler;
+
     [MarshalAs(UnmanagedType.I4)] internal int Left;
 
     [MarshalAs(UnmanagedType.I4)] internal int Top;

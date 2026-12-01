@@ -137,6 +137,8 @@ public partial class PhotinoWindow
         _startupParameters.ContentLoadingHandler = OnContentLoading;
         _startupParameters.ContentLoadedHandler = OnContentLoaded;
         _startupParameters.InitialContentLoadedHandler = OnInitialContentLoaded;
+        _startupParameters.PermissionRequestedHandler = PermissionCallback;
+        _startupParameters.ProcessFailedHandler = ProcessFailedCallback;
         _startupParameters.CustomSchemeHandler = OnCustomScheme;
     }
 
