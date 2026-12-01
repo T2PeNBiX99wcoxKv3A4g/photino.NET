@@ -48,8 +48,60 @@ jobs:
           tag=$(gh release view --repo "$REPO" --json tagName --jq .tagName)
           echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
 
-  release:
+  # The current native release is not necessarily the one this source was written against: a
+  # managed commit can land before the native release that carries its ABI, and packing that pair
+  # produces a package whose windows fail on creation. The two layouts are compared before
+  # anything is packed, so a mismatched pair never becomes a release.
+  native-abi:
+    name: Check the native ABI
     needs: [ native-version ]
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Check-out repository
+        uses: actions/checkout@v7
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Authenticate the GitHub Packages feed
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          dotnet nuget add source "https://nuget.pkg.github.com/$env:OWNER/index.json" `
+            --username "${{ github.actor }}" `
+            --password "$env:GITHUB_TOKEN" `
+            --store-password-in-clear-text `
+            --name github
+      - name: Compare the native and managed record layouts
+        shell: pwsh
+        env:
+          NATIVE_VERSION: ${{ needs['native-version'].outputs.version }}
+        run: |
+          $native = Join-Path $env:USERPROFILE ".nuget\packages\photino.native.rs\$env:NATIVE_VERSION\runtimes\win-x64\native\Photino.Native.dll"
+          if (-not (Test-Path $native)) {
+            throw "Photino.Native.Rs $env:NATIVE_VERSION has no win-x64 library at $native"
+          }
+
+          $env:PHOTINO_NATIVE_DLL = $native
+
+          dotnet restore Photino.NET.Tests/Photino.NET.Tests.csproj `
+            -p:PhotinoNativeRuntimeVersion=$env:NATIVE_VERSION
+
+          dotnet test Photino.NET.Tests/Photino.NET.Tests.csproj `
+            --no-restore `
+            -p:PhotinoNativeRuntimeVersion=$env:NATIVE_VERSION `
+            --filter "FullyQualifiedName~NativeContractTests" `
+            --logger "console;verbosity=normal"
+
+  release:
+    needs: [ native-version, native-abi ]
     uses: T2PeNBiX99wcoxKv3A4g/Release-Workflows/.github/workflows/csharp_library_release.yml@main
     permissions:
       contents: write
