@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Drawing;
 using System.Runtime.InteropServices;
 
@@ -70,7 +71,7 @@ public partial class PhotinoWindow
     /// </summary>
     /// <param name="left">Position from left in pixels</param>
     /// <param name="top">Position from top in pixels</param>
-    internal void OnLocationChanged(int left, int top)
+    internal void OnLocationChanged(int left, int top, IntPtr state)
     {
         var location = new Point(left, top);
         WindowLocationChanged?.Invoke(this, location);
@@ -96,7 +97,7 @@ public partial class PhotinoWindow
     /// <summary>
     ///     Invokes registered user-defined handler methods when the native window's size changes.
     /// </summary>
-    internal void OnSizeChanged(int width, int height)
+    internal void OnSizeChanged(int width, int height, IntPtr state)
     {
         var size = new Size(width, height);
         WindowSizeChanged?.Invoke(this, size);
@@ -123,7 +124,7 @@ public partial class PhotinoWindow
     /// <summary>
     ///     Invokes registered user-defined handler methods when the native window focuses in.
     /// </summary>
-    internal void OnFocusIn()
+    internal void OnFocusIn(IntPtr state)
     {
         WindowFocusIn?.Invoke(this, EventArgs.Empty);
     }
@@ -148,7 +149,7 @@ public partial class PhotinoWindow
     /// <summary>
     ///     Invokes registered user-defined handler methods when the native window is maximized.
     /// </summary>
-    internal void OnMaximized()
+    internal void OnMaximized(IntPtr state)
     {
         WindowMaximized?.Invoke(this, EventArgs.Empty);
     }
@@ -173,7 +174,7 @@ public partial class PhotinoWindow
     /// <summary>
     ///     Invokes registered user-defined handler methods when the native window is restored.
     /// </summary>
-    internal void OnRestored()
+    internal void OnRestored(IntPtr state)
     {
         WindowRestored?.Invoke(this, EventArgs.Empty);
     }
@@ -199,7 +200,7 @@ public partial class PhotinoWindow
     /// <summary>
     ///     Invokes registered user-defined handler methods when the native window focuses out.
     /// </summary>
-    internal void OnFocusOut()
+    internal void OnFocusOut(IntPtr state)
     {
         WindowFocusOut?.Invoke(this, EventArgs.Empty);
     }
@@ -224,7 +225,7 @@ public partial class PhotinoWindow
     /// <summary>
     ///     Invokes registered user-defined handler methods when the native window is minimized.
     /// </summary>
-    internal void OnMinimized()
+    internal void OnMinimized(IntPtr state)
     {
         WindowMinimized?.Invoke(this, EventArgs.Empty);
     }
@@ -252,7 +253,7 @@ public partial class PhotinoWindow
     /// <summary>
     ///     Invokes registered user-defined handler methods when the native window sends a message.
     /// </summary>
-    internal void OnWebMessageReceived(string message)
+    internal void OnWebMessageReceived(string message, string uri, IntPtr state)
     {
         if (TryHandleScriptExecutionCallback(message))
             return;
@@ -280,9 +281,9 @@ public partial class PhotinoWindow
     /// <summary>
     ///     Invokes registered user-defined handler methods when the browser requests a popup or new window.
     /// </summary>
-    internal byte OnPopupRequested(string url, string name, int x, int y, int width, int height)
+    internal byte OnPopupRequested(string uri, IntPtr state)
     {
-        var args = new PopupRequestedEventArgs(this, url, name, x, y, width, height);
+        var args = new PopupRequestedEventArgs(this, uri, "", 0, 0, 0, 0);
         PopupRequested?.Invoke(this, args);
         return (byte)(args.Handled ? 1 : 0);
     }
@@ -309,16 +310,26 @@ public partial class PhotinoWindow
     /// <summary>
     ///     Invokes registered user-defined handler methods when the native window is about to close.
     /// </summary>
-    internal byte OnWindowClosing()
+    internal byte OnWindowClosing(IntPtr state)
     {
-        //C++ handles bool values as a single byte, C# uses 4 bytes
+        //native handles bool values as a single byte, C# uses 4 bytes
         byte noClose = 0;
+
+        var args = new CancelEventArgs();
+
+        if (Closing is not null)
+            Closing.Invoke(this, args);
+
         var doNotClose = WindowClosing?.Invoke(this, null);
-        if (doNotClose ?? false)
+
+        if (doNotClose ?? false || args.Cancel)
             noClose = 1;
 
         return noClose;
     }
+
+    /// <summary>The newer, cancellable form of <see cref="WindowClosing" />.</summary>
+    public event EventHandler<CancelEventArgs> Closing;
 
     public event EventHandler WindowCreating;
 

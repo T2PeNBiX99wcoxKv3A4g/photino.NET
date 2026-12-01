@@ -203,11 +203,20 @@ public static class PhotinoNotifications
     }
 
     /// <summary>Hands the current settings to the native layer; cheap, so it runs on every change.</summary>
-    private static void Apply() =>
+    private static void Apply()
+    {
+        // The application-level notification surface needs the same identity, and it is what reports
+        // a click when the managed side uses PhotinoApplication.ShowNotification.
+        var application = PhotinoApplication.Current;
+
+        application.NotificationRegistrationId = AppId ?? "";
+        application.AppIcon = IconFile ?? "";
+
         PhotinoWindow.ConfigureNotifications(
             AppId ?? "",
             IconFile ?? "",
             Enabled);
+    }
 
     /// <summary>Drops keys that are older than the debounce window once the table grows large.</summary>
     private static void Prune(long now)

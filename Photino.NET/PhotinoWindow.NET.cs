@@ -79,6 +79,12 @@ public partial class PhotinoWindow
         IgnoreCertificateErrorsEnabled = false,
         NotificationsEnabled = true,
         BrowserAcceleratorKeysEnabled = true,
+        ShowOnInitialize = true,
+        ZoomEnabled = true,
+        StatusBarEnabled = true,
+        GeneralAutofillEnabled = true,
+        PasswordAutosaveEnabled = true,
+        ReputationCheckingRequired = true,
         TemporaryFilesPath = IsWindowsPlatform
             ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Photino")
             : null,
@@ -109,7 +115,11 @@ public partial class PhotinoWindow
         if (_nativeType == IntPtr.Zero)
             _nativeType = NativeLibrary.GetMainProgramHandle();
 
-        //Wire up handlers from C++ to C#
+        //Wire up handlers from the native layer to this window. The state the native side hands
+        //back is this window, so a handler does not have to look it up.
+        _stateHandle = GCHandle.Alloc(this);
+        _startupParameters.State = GCHandle.ToIntPtr(_stateHandle);
+
         _startupParameters.ClosingHandler = OnWindowClosing;
         _startupParameters.ResizedHandler = OnSizeChanged;
         _startupParameters.MaximizedHandler = OnMaximized;
@@ -118,8 +128,16 @@ public partial class PhotinoWindow
         _startupParameters.MovedHandler = OnLocationChanged;
         _startupParameters.FocusInHandler = OnFocusIn;
         _startupParameters.FocusOutHandler = OnFocusOut;
+        _startupParameters.ClosedHandler = OnClosed;
+        _startupParameters.StateChangedHandler = OnStateChanged;
+        _startupParameters.FullScreenChangedHandler = OnFullScreenChanged;
         _startupParameters.WebMessageReceivedHandler = OnWebMessageReceived;
         _startupParameters.PopupRequestedHandler = OnPopupRequested;
+        _startupParameters.NavigationStartingHandler = OnNavigationStarting;
+        _startupParameters.NewWindowRequestedHandler = OnNewWindowRequested;
+        _startupParameters.ContentLoadingHandler = OnContentLoading;
+        _startupParameters.ContentLoadedHandler = OnContentLoaded;
+        _startupParameters.InitialContentLoadedHandler = OnInitialContentLoaded;
         _startupParameters.CustomSchemeHandler = OnCustomScheme;
     }
 
@@ -2645,6 +2663,29 @@ public partial class PhotinoWindow
     /// </remarks>
     public void WaitForClose()
     {
+        WaitForCloseCore();
+    }
+
+    /// <summary>
+    ///     Creates the native window when it does not exist yet and runs the application loop. The
+    ///     second window that asks simply takes part in the loop the first one started.
+    /// </summary>
+    internal int WaitForCloseCore()
+    {
+        EnsureNativeWindow();
+
+        return PhotinoApplication.Current.EnterLoop(this);
+    }
+
+    /// <summary>
+    ///     Creates the native window and its page. Called by <see cref="WaitForClose" /> and by
+    ///     <see cref="Initialize" />, which creates the window without showing it.
+    /// </summary>
+    private void EnsureNativeWindow()
+    {
+        if (_nativeInstance != IntPtr.Zero)
+            return;
+
         //fill in the fixed size array of custom scheme names
         var i = 0;
         foreach (var name in CustomSchemes.Take(16))
@@ -2658,82 +2699,7 @@ public partial class PhotinoWindow
             : Parent._nativeInstance;
 
         var errors = _startupParameters.GetParamErrors();
-        if (errors.Count == 0)
-        {
-            OnWindowCreating();
-
-            // OnWindowCreating can still change these before the native window exists.
-            ApplyBrowserArguments();
-            ApplyIsolatedProfile();
-
-            // The final profile and scheme list are known here, so the environment can start
-            // before the constructor and be reused by it.
-            if (PrewarmEnabled)
-                TryPrewarm(_startupParameters);
-
-            try //All C++ exceptions will bubble up to here.
-            {
-                _nativeType = NativeLibrary.GetMainProgramHandle();
-
-                if (IsWindowsPlatform)
-                    Invoke(() => Photino_register_win32(_nativeType));
-                else if (IsMacOsPlatform)
-                    Invoke(() => Photino_register_mac());
-
-                var parametersSize = Marshal.SizeOf<PhotinoNativeParameters>();
-                var parameters = Marshal.AllocHGlobal(parametersSize);
-
-                try
-                {
-                    Marshal.StructureToPtr(_startupParameters, parameters, false);
-                    Invoke(() => _nativeInstance = Photino_ctor(parameters));
-                }
-                finally
-                {
-                    Marshal.DestroyStructure<PhotinoNativeParameters>(parameters);
-                    Marshal.FreeHGlobal(parameters);
-                }
-            }
-            catch (Exception ex)
-            {
-                var lastError = 0;
-                if (IsWindowsPlatform)
-                    lastError = Marshal.GetLastWin32Error();
-
-                Log($"***\n{ex.Message}\n{ex.StackTrace}\nError #{lastError}");
-                throw new ApplicationException(
-                    $"Native code exception. Error # {lastError}  See inner exception for details.", ex);
-            }
-
-            // A page served from one of the app's schemes asks for it during the first navigation,
-            // which the window starts once the browser is up, so the handler is registered after the
-            // window exists and before that navigation can happen.
-            EnsureResourceHandler();
-
-            OnWindowCreated();
-
-            if (!_messageLoopIsStarted)
-            {
-                _messageLoopIsStarted = true;
-                try
-                {
-                    Invoke(() =>
-                        Photino_WaitForExit(
-                            _nativeInstance)); //start the message loop. there can only be 1 message loop for all windows.
-                }
-                catch (Exception ex)
-                {
-                    var lastError = 0;
-                    if (IsWindowsPlatform)
-                        lastError = Marshal.GetLastWin32Error();
-
-                    Log($"***\n{ex.Message}\n{ex.StackTrace}\nError #{lastError}");
-                    throw new ApplicationException(
-                        $"Native code exception. Error # {lastError}  See inner exception for details.", ex);
-                }
-            }
-        }
-        else
+        if (errors.Count != 0)
         {
             var formattedErrors = "\n";
             foreach (var error in errors)
@@ -2741,6 +2707,62 @@ public partial class PhotinoWindow
 
             throw new ArgumentException($"Startup Parameters Are Not Valid: {formattedErrors}");
         }
+
+        OnWindowCreating();
+
+        // OnWindowCreating can still change these before the native window exists.
+        ApplyBrowserArguments();
+        ApplyIsolatedProfile();
+
+        // The final profile and scheme list are known here, so the environment can start
+        // before the constructor and be reused by it.
+        if (PrewarmEnabled)
+            TryPrewarm(_startupParameters);
+
+        try //All native exceptions will bubble up to here.
+        {
+            _nativeType = NativeLibrary.GetMainProgramHandle();
+
+            if (IsWindowsPlatform)
+                Invoke(() => Photino_register_win32(_nativeType));
+            else if (IsMacOsPlatform)
+                Invoke(() => Photino_register_mac());
+
+            var parametersSize = Marshal.SizeOf<PhotinoNativeParameters>();
+            var parameters = Marshal.AllocHGlobal(parametersSize);
+
+            try
+            {
+                Marshal.StructureToPtr(_startupParameters, parameters, false);
+                Invoke(() => _nativeInstance = Photino_ctor(parameters));
+            }
+            finally
+            {
+                Marshal.DestroyStructure<PhotinoNativeParameters>(parameters);
+                Marshal.FreeHGlobal(parameters);
+            }
+
+            if (_nativeInstance == IntPtr.Zero)
+                throw new ApplicationException(
+                    "The native library refused the window record. The managed and native builds disagree about the ABI.");
+        }
+        catch (Exception ex)
+        {
+            var lastError = 0;
+            if (IsWindowsPlatform)
+                lastError = Marshal.GetLastWin32Error();
+
+            Log($"***\n{ex.Message}\n{ex.StackTrace}\nError #{lastError}");
+            throw new ApplicationException(
+                $"Native code exception. Error # {lastError}  See inner exception for details.", ex);
+        }
+
+        // A page served from one of the app's schemes asks for it during the first navigation,
+        // which the window starts once the browser is up, so the handler is registered after the
+        // window exists and before that navigation can happen.
+        EnsureResourceHandler();
+
+        OnWindowCreated();
     }
 
     /// <summary>
