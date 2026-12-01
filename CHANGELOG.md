@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.4.4](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/compare/v4.4.3..v4.4.4) - 2026-12-01
+
+### 🐛 Bug Fixes
+
+- Decode tray menu ids with the platform's string encoding - ([81deebf](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/commit/81deebfcaecfddd3dd1eefb8523b4ea38a2d5360))
+
+### Action
+
+- Update version and update `CHANGELOG.md` - ([e3cab52](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/commit/e3cab5241ec97e0a12ab961d71bbc6253e595786))
+
+
 ## [4.4.3](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/compare/v4.4.2..v4.4.3) - 2026-12-01
 
 ### 🐛 Bug Fixes
