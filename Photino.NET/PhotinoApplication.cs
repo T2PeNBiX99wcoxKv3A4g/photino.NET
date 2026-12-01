@@ -29,7 +29,7 @@ public sealed class PhotinoApplication
         Instance(state).RaiseNotificationAction(id, index);
 
     private static readonly CppNotificationInputDelegate NotificationInputCallback = (id, response, state) =>
-        Instance(state).RaiseNotificationInput(id, response);
+        Instance(state).RaiseNotificationInput(id, PhotinoWindow.ReadNativeString(response));
 
     private static readonly CppNotificationDismissedDelegate NotificationDismissedCallback = (id, reason, state) =>
         Instance(state).RaiseNotificationDismissed(id, reason);
