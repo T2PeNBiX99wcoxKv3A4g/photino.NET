@@ -1,5 +1,21 @@
 # Changelog
 
+## [4.4.0](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/compare/v4.3.1..v4.4.0) - 2026-12-01
+
+### ⛰️  Features
+
+- Notification input field - ([6227400](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/commit/6227400bc3123f3ab48604f495af48ca52076b93))
+- Permission and process-failure events, script results and notification buttons - ([10e6380](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/commit/10e6380517adca99c0e2885373a477625fb2bc80))
+
+### ⚙️ Miscellaneous Tasks
+
+- Enable nullable and fix the warnings it exposed - ([f8b5ba6](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/commit/f8b5ba6d67e5c1c5f3a67d7ee5ef4bf1b286761d))
+
+### Action
+
+- Update version and update `CHANGELOG.md` - ([8fce3cb](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/commit/8fce3cb5a664e5099b0bbf45a9f0a15386bbe93b))
+
+
 ## [4.3.1](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/compare/v4.3.0..v4.3.1) - 2026-12-01
 
 ### ⚙️ Miscellaneous Tasks
