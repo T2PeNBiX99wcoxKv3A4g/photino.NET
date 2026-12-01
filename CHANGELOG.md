@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.3.1](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/compare/v4.3.0..v4.3.1) - 2026-12-01
+
+### ⚙️ Miscellaneous Tasks
+
+- Point the package metadata at the renamed repository - ([5466678](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/commit/5466678c41ac9548fa73c9d19acceff2b93ea90c))
+
+### Action
+
+- Update version and update `CHANGELOG.md` - ([53c03eb](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/commit/53c03eb4ea8e01fd58ab2cb379a837ffe548c58c))
+
+
 ## [4.3.0](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/compare/v4.2.0..v4.3.0) - 2026-12-01
 
 ### ⛰️  Features
