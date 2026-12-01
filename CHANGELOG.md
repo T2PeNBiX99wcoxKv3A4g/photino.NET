@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.4.3](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/compare/v4.4.2..v4.4.3) - 2026-12-01
+
+### 🐛 Bug Fixes
+
+- Keep the Linux loop thread free and decode native callbacks per platform - ([376d704](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/commit/376d704cf20b1cb8f1f1cb6f4bd90ae118a4def0))
+
+### Action
+
+- Update version and update `CHANGELOG.md` - ([79bd599](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/commit/79bd59999e9af24735eaf04fa92ca2873e6562c2))
+
+
 ## [4.4.2](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/compare/v4.4.1..v4.4.2) - 2026-12-01
 
 ### 🐛 Bug Fixes
