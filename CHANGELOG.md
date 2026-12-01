@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.4.5](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/compare/v4.4.4..v4.4.5) - 2026-12-01
+
+### 🐛 Bug Fixes
+
+- Decode the remaining callback strings per platform - ([3028778](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/commit/3028778f63905e38855668bf4f509bb453d84076))
+
+### Action
+
+- Update version and update `CHANGELOG.md` - ([9ebbacf](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/commit/9ebbacfcc6a33e8bed370a05b9ea01c31d5ad3f1))
+
+
 ## [4.4.4](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/compare/v4.4.3..v4.4.4) - 2026-12-01
 
 ### 🐛 Bug Fixes
