@@ -1,0 +1,124 @@
+name: Pre Release
+
+# A push to a dev branch builds the package as a pre-release against the newest native
+# pre-release, so the pair can be tested before either reaches its main branch.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "dev/**"
+    paths-ignore:
+      - "README.md"
+      - "LICENSE"
+      - ".gitignore"
+      - ".github/workflows/dependabot-auto-merge.yml"
+      - "build-and-copy.config.example.json"
+      - "build-and-copy.ps1"
+      - "build-and-copy.sh"
+
+permissions:
+  contents: write
+  # nuget.org is not an option: the package id belongs to upstream. GitHub Packages namespaces
+  # every package under the owner instead, so the shared workflow publishes it there.
+  packages: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # The managed package follows whatever native release is current, so nobody has to edit the
+  # project file when the library moves.
+  native-version:
+    name: Read the native version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.tag.outputs.version }}
+    steps:
+      - name: Read the newest pre-release of photino.Native.rs
+        id: tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository_owner }}/photino.Native.rs
+        run: |
+          tag=$(gh release list --repo "$REPO" --limit 30 --json tagName,isPrerelease \
+            --jq '[.[] | select(.isPrerelease)][0].tagName')
+
+          if [ -z "$tag" ] || [ "$tag" = "null" ]; then
+            tag=$(gh release view --repo "$REPO" --json tagName --jq .tagName)
+          fi
+
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+  # The current native release is not necessarily the one this source was written against: a
+  # managed commit can land before the native release that carries its ABI, and packing that pair
+  # produces a package whose windows fail on creation. The two layouts are compared before
+  # anything is packed, so a mismatched pair never becomes a release.
+  native-abi:
+    name: Check the native ABI
+    needs: [ native-version ]
+    runs-on: windows-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Check-out repository
+        uses: actions/checkout@v7
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.x
+      - name: Authenticate the GitHub Packages feed
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          dotnet nuget add source "https://nuget.pkg.github.com/$env:OWNER/index.json" `
+            --username "${{ github.actor }}" `
+            --password "$env:GITHUB_TOKEN" `
+            --store-password-in-clear-text `
+            --name github
+      - name: Compare the native and managed record layouts
+        shell: pwsh
+        env:
+          NATIVE_VERSION: ${{ needs['native-version'].outputs.version }}
+        run: |
+          dotnet restore Photino.NET.Tests/Photino.NET.Tests.csproj `
+            -p:PhotinoNativeRuntimeVersion=$env:NATIVE_VERSION
+
+          $native = Join-Path $env:USERPROFILE ".nuget\packages\photino.native.rs\$env:NATIVE_VERSION\runtimes\win-x64\native\Photino.Native.dll"
+          if (-not (Test-Path $native)) {
+            throw "Photino.Native.Rs $env:NATIVE_VERSION has no win-x64 library at $native"
+          }
+
+          $env:PHOTINO_NATIVE_DLL = $native
+
+          dotnet test Photino.NET.Tests/Photino.NET.Tests.csproj `
+            --no-restore `
+            -p:PhotinoNativeRuntimeVersion=$env:NATIVE_VERSION `
+            --filter "FullyQualifiedName~NativeContractTests" `
+            --logger "console;verbosity=normal"
+
+  release:
+    needs: [ native-version, native-abi ]
+    uses: T2PeNBiX99wcoxKv3A4g/Release-Workflows/.github/workflows/csharp_library_release.yml@main
+    permissions:
+      contents: write
+      packages: write
+    secrets: inherit
+    with:
+      project_path: ./Photino.NET/Photino.NET.csproj
+      version_file_path: ./Photino.NET/Photino.NET.csproj
+      version_keyword: Version
+      dotnet_version: '11.0.x'
+      publish_github_packages: true
+      pack_properties: |
+        PhotinoNativeRuntimeVersion=${{ needs['native-version'].outputs.version }}
+      nuget_feed_owner: ${{ github.repository_owner }}
+      filename: Photino.NET
+      prerelease: true

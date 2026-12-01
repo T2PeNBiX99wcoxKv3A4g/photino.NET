@@ -6,15 +6,6 @@ name: Release
 # native version is read from that repository's latest release instead of being written here.
 on:
   workflow_dispatch:
-    inputs:
-      prerelease:
-        description: 'Mark the release as a pre-release'
-        type: boolean
-        default: true
-      native_version:
-        description: 'Photino.Native.Rs version (empty reads the latest release)'
-        type: string
-        default: ''
   push:
     branches:
       - master
@@ -50,19 +41,12 @@ jobs:
     steps:
       - name: Read the latest release of photino.Native.rs
         id: tag
-        if: inputs.native_version == ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository_owner }}/photino.Native.rs
         run: |
           tag=$(gh release view --repo "$REPO" --json tagName --jq .tagName)
           echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
-
-      - name: Use the requested release of photino.Native.rs
-        if: inputs.native_version != ''
-        env:
-          VERSION: ${{ inputs.native_version }}
-        run: echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
   # The current native release is not necessarily the one this source was written against: a
   # managed commit can land before the native release that carries its ABI, and packing that pair
@@ -133,4 +117,3 @@ jobs:
         PhotinoNativeRuntimeVersion=${{ needs['native-version'].outputs.version }}
       nuget_feed_owner: ${{ github.repository_owner }}
       filename: Photino.NET
-      prerelease: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease || false }}
