@@ -307,6 +307,64 @@ public partial class PhotinoWindow
         return this;
     }
 
+    //CHROMELESS REGIONS (Linux)
+
+    /// <summary>
+    ///     Sets one band across the top of a chromeless window as its title bar, which is what makes
+    ///     the window draggable on Wayland. The band follows the window size.
+    /// </summary>
+    public PhotinoWindow SetLinuxChromelessDragRegion(int height, int leftInset = 0, int topInset = 0,
+        int rightInset = 0)
+    {
+        EnsureLinuxSupport();
+
+        if (_nativeInstance != IntPtr.Zero)
+            Invoke(() => Photino_SetLinuxChromelessDragRegion(_nativeInstance, height, leftInset, topInset,
+                rightInset));
+
+        return this;
+    }
+
+    /// <summary>
+    ///     Replaces every drag and no-drag region of a chromeless window. No-drag wins, which is how a
+    ///     title bar keeps its buttons clickable.
+    /// </summary>
+    public PhotinoWindow SetLinuxChromelessDragRegions(PhotinoLayoutRegion[] drag,
+        PhotinoLayoutRegion[] noDrag = null)
+    {
+        EnsureLinuxSupport();
+
+        drag ??= [];
+        noDrag ??= [];
+
+        if (_nativeInstance != IntPtr.Zero)
+            Invoke(() => Photino_SetLinuxChromelessDragRegions(_nativeInstance, drag, drag.Length, noDrag,
+                noDrag.Length));
+
+        return this;
+    }
+
+    /// <summary>
+    ///     Sets how many pixels at each edge start a resize. The web view leaves that border out of its
+    ///     input region, so the window underneath receives the pointer there.
+    /// </summary>
+    public PhotinoWindow SetLinuxChromelessResizeBorderThickness(int thickness)
+    {
+        EnsureLinuxSupport();
+
+        if (_nativeInstance != IntPtr.Zero)
+            Invoke(() => Photino_SetLinuxChromelessResizeBorderThickness(_nativeInstance, thickness));
+
+        return this;
+    }
+
+    private static void EnsureLinuxSupport()
+    {
+        if (!IsLinuxPlatform)
+            throw new PlatformNotSupportedException(
+                "Chromeless regions are a Linux mechanism. On Windows and macOS use BeginWindowDrag and BeginWindowResize.");
+    }
+
     //EVENTS
 
     /// <summary>Raised when the native window has been closed.</summary>

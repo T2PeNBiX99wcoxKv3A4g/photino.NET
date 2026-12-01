@@ -10,7 +10,6 @@ public partial class PhotinoWindow
     private static IntPtr _nativeType = IntPtr.Zero;
 
     //There can only be 1 message loop for all windows.
-    private static bool _messageLoopIsStarted;
 
     /// <summary>
     ///     The click callbacks the native layer holds a pointer to. They are kept longer than the native

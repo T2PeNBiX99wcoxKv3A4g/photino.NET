@@ -799,4 +799,21 @@ public partial class PhotinoWindow
     [LibraryImport(DLL_NAME, SetLastError = true)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
     internal static partial void Photino_SetInitialContentLoadedCallback(IntPtr instance, IntPtr callback);
+
+    //CHROMELESS REGIONS (Linux)
+
+    [LibraryImport(DLL_NAME, SetLastError = true)]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial void Photino_SetLinuxChromelessDragRegion(IntPtr instance, int height, int left,
+        int top, int right);
+
+    [LibraryImport(DLL_NAME, SetLastError = true)]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial void Photino_SetLinuxChromelessDragRegions(IntPtr instance,
+        [MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 2)] PhotinoLayoutRegion[] drag, int dragCount,
+        [MarshalAs(UnmanagedType.LPArray, SizeParamIndex = 4)] PhotinoLayoutRegion[] noDrag, int noDragCount);
+
+    [LibraryImport(DLL_NAME, SetLastError = true)]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial void Photino_SetLinuxChromelessResizeBorderThickness(IntPtr instance, int thickness);
 }
