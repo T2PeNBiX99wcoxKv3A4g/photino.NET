@@ -102,8 +102,12 @@ public static partial class PhotinoTray
         return text.ToString().TrimEnd();
     }
 
-    private static void OnTray(string id)
+    private static void OnTray(IntPtr idPtr)
     {
+        var id = OperatingSystem.IsWindows()
+            ? Marshal.PtrToStringUni(idPtr) ?? string.Empty
+            : Marshal.PtrToStringUTF8(idPtr) ?? string.Empty;
+
         Action? action;
 
         lock (Clicked)
