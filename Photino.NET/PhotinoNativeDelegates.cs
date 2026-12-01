@@ -46,8 +46,8 @@ public delegate void CppFlagDelegate(byte value, IntPtr state);
 [UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
 public delegate void CppNotificationActivatedDelegate(string action);
 
-[UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
-public delegate void CppTrayDelegate(string id);
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+public delegate void CppTrayDelegate(IntPtr id);
 
 [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 public delegate void CppHotkeyDelegate();
