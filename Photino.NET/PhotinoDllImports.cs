@@ -816,4 +816,9 @@ public partial class PhotinoWindow
     [LibraryImport(DLL_NAME, SetLastError = true)]
     [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
     internal static partial void Photino_SetLinuxChromelessResizeBorderThickness(IntPtr instance, int thickness);
+
+    /// <summary>Opens the browser's own developer tools. Returns 1 when they were opened.</summary>
+    [LibraryImport(DLL_NAME, SetLastError = true)]
+    [UnmanagedCallConv(CallConvs = new[] { typeof(CallConvCdecl) })]
+    internal static partial byte Photino_OpenDevTools(IntPtr instance);
 }

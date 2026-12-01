@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <title>Hello</title>
+    <style>
+        :root { color-scheme: dark; }
+        body {
+            margin: 0;
+            font: 16px/1.6 system-ui, sans-serif;
+            background: #0b0a10;
+            color: #eef2ff;
+            display: grid;
+            place-items: center;
+            height: 100vh;
+        }
+        main { text-align: center; }
+        code { color: #7aa2ff; }
+        button {
+            margin-top: 1.5rem;
+            padding: .6rem 1.2rem;
+            border-radius: .6rem;
+            border: 1px solid #7aa2ff55;
+            background: #7aa2ff22;
+            color: inherit;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+<main>
+    <h1>Hello from Photino.NET</h1>
+    <p>This window was created by a top-level statement, in <code>Program.cs</code>.</p>
+    <button onclick="window.external.sendMessage('devtools')">Open developer tools</button>
+</main>
+</body>
+</html>

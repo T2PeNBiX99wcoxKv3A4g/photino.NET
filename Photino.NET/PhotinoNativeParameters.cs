@@ -153,6 +153,10 @@ internal struct PhotinoNativeParameters
 
     [MarshalAs(UnmanagedType.I1)] internal bool ReputationCheckingRequired;
 
+    /// <summary>Chromeless but keeping the platform frame, so the shell and tiling managers still
+    /// see a normal window. Windows only for now.</summary>
+    [MarshalAs(UnmanagedType.I1)] internal bool ChromelessKeepFrame;
+
     /// <summary>
     ///     The native ABI version this build knows. The native layer refuses a record it was not
     ///     compiled against.

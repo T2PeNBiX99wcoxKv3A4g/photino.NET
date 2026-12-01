@@ -2662,8 +2662,16 @@ public partial class PhotinoWindow
     /// </remarks>
     public void WaitForClose()
     {
-        WaitForCloseCore();
+        // Through the application, so a caller outside a single-threaded apartment still gets a
+        // thread that can host the window.
+        PhotinoApplication.Current.Run(() => this);
     }
+
+    /// <summary>
+    ///     Creates the window if it does not exist yet and runs the application until it ends. Returns
+    ///     the exit code, so a top-level program can pass it straight back.
+    /// </summary>
+    public int Run() => PhotinoApplication.Current.Run(() => this);
 
     /// <summary>
     ///     Creates the native window when it does not exist yet and runs the application loop. The

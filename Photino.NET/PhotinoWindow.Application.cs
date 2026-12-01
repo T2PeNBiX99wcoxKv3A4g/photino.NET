@@ -307,6 +307,39 @@ public partial class PhotinoWindow
         return this;
     }
 
+    /// <summary>
+    ///     Chromeless, but keeping the platform frame: the shell and tiling window managers still see
+    ///     an ordinary window, and only the title bar goes away. Windows only for now.
+    /// </summary>
+    public bool ChromelessKeepFrame
+    {
+        get => _startupParameters.ChromelessKeepFrame;
+        set => _startupParameters.ChromelessKeepFrame = value;
+    }
+
+    /// <summary>Removes the native title bar, optionally keeping the frame.</summary>
+    public PhotinoWindow SetChromeless(bool chromeless, bool keepFrame)
+    {
+        Chromeless = chromeless;
+        ChromelessKeepFrame = keepFrame;
+        return this;
+    }
+
+    /// <summary>
+    ///     Opens the browser's own developer tools. Returns false when they could not be opened: no
+    ///     page yet, or a platform that only allows inspection (macOS).
+    /// </summary>
+    public bool OpenDevTools()
+    {
+        if (_nativeInstance == IntPtr.Zero)
+            return false;
+
+        byte opened = 0;
+        Invoke(() => opened = Photino_OpenDevTools(_nativeInstance));
+
+        return opened != 0;
+    }
+
     //CHROMELESS REGIONS (Linux)
 
     /// <summary>
@@ -444,9 +477,10 @@ public partial class PhotinoWindow
     internal void OnClosed(IntPtr state)
     {
         _closed = true;
-        PhotinoApplication.Current.Unregister(this);
 
         Closed?.Invoke(this, EventArgs.Empty);
+
+        PhotinoApplication.Current.NotifyWindowClosed(this);
 
         if (_stateHandle.IsAllocated)
             _stateHandle.Free();

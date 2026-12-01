@@ -29,6 +29,10 @@
         <Copyright>Copyright (C) 2025</Copyright>
     </PropertyGroup>
 
+    <ItemGroup>
+        <InternalsVisibleTo Include="Photino.NET.Tests"/>
+    </ItemGroup>
+
     <ItemGroup Condition="'$(PhotinoNativeRuntimeVersion)' != ''">
         <!-- Set only when packing: a plain build of this library needs neither the feed nor the package. -->
         <PackageReference Include="Photino.Native.Rs" Version="$(PhotinoNativeRuntimeVersion)"/>

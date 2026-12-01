@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>disable</Nullable>
+        <IsPackable>false</IsPackable>
+        <IsTestProject>true</IsTestProject>
+        <RootNamespace>Photino.NET.Tests</RootNamespace>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.11.0"/>
+        <PackageReference Include="xunit" Version="2.9.3"/>
+        <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Photino.NET\Photino.NET.csproj"/>
+    </ItemGroup>
+
+    <!-- The native half is built separately; a test that needs it skips itself when the file is not
+         beside the test assembly. Point PHOTINO_NATIVE_DLL at the built library to run them. -->
+    <PropertyGroup>
+        <PhotinoNativeDll Condition="'$(PhotinoNativeDll)' == ''">$(PHOTINO_NATIVE_DLL)</PhotinoNativeDll>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(PhotinoNativeDll)' != '' And Exists('$(PhotinoNativeDll)')">
+        <None Include="$(PhotinoNativeDll)" Link="Photino.Native.dll" CopyToOutputDirectory="PreserveNewest"/>
+    </ItemGroup>
+
+</Project>

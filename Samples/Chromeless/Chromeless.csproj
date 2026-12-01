@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>disable</Nullable>
+        <!-- A top-level program has no attribute to put [STAThread] on; the framework moves the
+             window and the loop to an STA thread itself. -->
+        <PhotinoSampleTitle>Chromeless</PhotinoSampleTitle>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Photino.NET\Photino.NET.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <None Update="wwwroot\**" CopyToOutputDirectory="PreserveNewest"/>
+    </ItemGroup>
+
+    <!-- The native half is built from the sibling repository; point PHOTINO_NATIVE_DLL elsewhere if
+         the two checkouts are not side by side. -->
+    <PropertyGroup>
+        <PhotinoNativeDll Condition="'$(PhotinoNativeDll)' == '' And '$(PHOTINO_NATIVE_DLL)' != ''">$(PHOTINO_NATIVE_DLL)</PhotinoNativeDll>
+        <PhotinoNativeDll Condition="'$(PhotinoNativeDll)' == ''">$(MSBuildThisFileDirectory)..\..\..\..\photino.Native.rs\target\release\photino_native.dll</PhotinoNativeDll>
+    </PropertyGroup>
+
+    <ItemGroup Condition="Exists('$(PhotinoNativeDll)')">
+        <None Include="$(PhotinoNativeDll)" Link="Photino.Native.dll" CopyToOutputDirectory="PreserveNewest"/>
+    </ItemGroup>
+
+</Project>

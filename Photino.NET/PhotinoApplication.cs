@@ -1,4 +1,5 @@
 using static Photino.NET.PhotinoWindow;
+using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 
 namespace Photino.NET;
@@ -54,6 +55,18 @@ public sealed class PhotinoApplication
     /// <summary>The dispatcher that runs work on the loop thread.</summary>
     public PhotinoDispatcher Dispatcher { get; }
 
+    /// <summary>The ABI version the loaded native library speaks.</summary>
+    public static uint NativeAbiVersion => Photino_AbiVersion();
+
+    /// <summary>The size of the window record the native library reads.</summary>
+    public static nuint NativeRecordSize => Photino_AbiSize();
+
+    /// <summary>The size of the application record the native library reads.</summary>
+    public static nuint NativeApplicationRecordSize => Photino_AbiAppSize();
+
+    /// <summary>The size of the diagnostics record the native library fills in.</summary>
+    public static nuint NativeRuntimeInfoRecordSize => Photino_AbiRuntimeInfoSize();
+
     /// <summary>The first window that was registered, which is the one the loop usually owns.</summary>
     public PhotinoWindow MainWindow
     {
@@ -93,7 +106,27 @@ public sealed class PhotinoApplication
     public event EventHandler<PhotinoExitEventArgs>? Exit;
 
     /// <summary>Raised when a callback a window handler let through reaches the dispatcher.</summary>
-    public event EventHandler<PhotinoDispatcherUnhandledExceptionEventArgs>? DispatcherUnhandledException;
+    public event EventHandler<PhotinoDispatcherUnhandledExceptionEventArgs> DispatcherUnhandledException;
+
+    /// <summary>
+    ///     The exception that ended the loop, when a dispatched callback failed and nothing handled
+    ///     it.
+    /// </summary>
+    public Exception LastUnhandledException { get; private set; }
+
+    /// <summary>Reports a failed dispatched callback and stops the application unless handled.</summary>
+    internal void ReportDispatcherException(Exception exception)
+    {
+        var args = new PhotinoDispatcherUnhandledExceptionEventArgs(exception);
+
+        DispatcherUnhandledException?.Invoke(this, args);
+
+        if (args.Handled)
+            return;
+
+        LastUnhandledException = exception;
+        Shutdown();
+    }
 
     /// <summary>Raised when a notification is clicked.</summary>
     public event EventHandler<PhotinoNotificationEventArgs>? NotificationActivated;
@@ -122,10 +155,102 @@ public sealed class PhotinoApplication
     }
 
     /// <summary>
+    ///     Creates the window on the thread that owns the message loop and runs until the application
+    ///     ends. On Windows, a caller that is not in a single-threaded apartment gets a dedicated STA
+    ///     thread for the window and the loop, so a console or top-level program needs no
+    ///     <c>[STAThread]</c>.
+    /// </summary>
+    public int Run(Func<PhotinoWindow> create)
+    {
+        ArgumentNullException.ThrowIfNull(create);
+
+        if (!OperatingSystem.IsWindows() || Thread.CurrentThread.GetApartmentState() == ApartmentState.STA)
+            return Run(create());
+
+        return RunOnStaThread(create);
+    }
+
+    /// <summary>
+    ///     The asynchronous form of <see cref="Run(Func{PhotinoWindow})" />: the loop runs on its own
+    ///     thread and the task completes with the exit code when it ends.
+    /// </summary>
+    public Task<int> RunAsync(Func<PhotinoWindow> create)
+    {
+        ArgumentNullException.ThrowIfNull(create);
+
+        var completion = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                completion.TrySetResult(Run(create));
+            }
+            catch (Exception exception)
+            {
+                completion.TrySetException(exception);
+            }
+        })
+        {
+            IsBackground = false,
+            Name = "Photino application"
+        };
+
+        // The loop needs a single-threaded apartment on Windows; the other platforms have no
+        // apartment model, and setting it there throws.
+        if (OperatingSystem.IsWindows())
+            thread.SetApartmentState(ApartmentState.STA);
+
+        thread.Start();
+
+        return completion.Task;
+    }
+
+    /// <summary>
+    ///     Runs the whole application on a thread of its own. The window is created there too: an
+    ///     HWND belongs to the thread that created it, so creating it on the caller and pumping the
+    ///     loop elsewhere would not work.
+    /// </summary>
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private int RunOnStaThread(Func<PhotinoWindow> create)
+    {
+        var exitCode = 0;
+        ExceptionDispatchInfo failure = null;
+
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                exitCode = Run(create());
+            }
+            catch (Exception exception)
+            {
+                failure = ExceptionDispatchInfo.Capture(exception);
+            }
+        })
+        {
+            IsBackground = false,
+            Name = "Photino STA"
+        };
+
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+
+        failure?.Throw();
+
+        return exitCode;
+    }
+
+    /// <summary>
     ///     Starts the message loop for the windows that already exist, without creating another one.
     /// </summary>
     public int Run()
     {
+        if (Windows.Count == 0)
+            throw new InvalidOperationException(
+                "There is no window to run. Create one first, or call Run(Func<PhotinoWindow>).");
+
         return EnterLoop(null);
     }
 
@@ -238,6 +363,23 @@ public sealed class PhotinoApplication
             if (!_windows.Contains(window))
                 _windows.Add(window);
         }
+    }
+
+    internal void NotifyWindowClosed(PhotinoWindow window)
+    {
+        var wasMainWindow = ReferenceEquals(MainWindow, window);
+
+        Unregister(window);
+
+        var shouldQuit = ShutdownMode switch
+        {
+            PhotinoShutdownMode.OnMainWindowClose => wasMainWindow,
+            PhotinoShutdownMode.OnLastWindowClose => Windows.Count == 0,
+            _ => false
+        };
+
+        if (shouldQuit)
+            Shutdown();
     }
 
     internal void Unregister(PhotinoWindow window)

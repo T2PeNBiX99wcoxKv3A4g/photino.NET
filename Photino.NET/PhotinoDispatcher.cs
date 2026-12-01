@@ -253,8 +253,16 @@ public sealed class PhotinoDispatcher
 
         try
         {
-            if (handle.Target is DispatchWork work)
-                work.Work();
+            try
+            {
+                if (handle.Target is DispatchWork work)
+                    work.Work();
+            }
+            catch (Exception exception)
+            {
+                // Reported on the loop thread: an exception must never cross the native boundary.
+                PhotinoApplication.Current.ReportDispatcherException(exception);
+            }
         }
         finally
         {

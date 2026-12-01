@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <title>Chromeless</title>
+    <style>
+        :root { color-scheme: dark; }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font: 15px/1.5 system-ui, sans-serif;
+            background: #0b0a10;
+            color: #eef2ff;
+        }
+        header {
+            height: 44px;
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            padding: 0 .75rem;
+            background: #151724;
+            user-select: none;
+        }
+        header .title { flex: 1; font-weight: 600; }
+        header button {
+            width: 36px;
+            height: 28px;
+            border: 0;
+            border-radius: .4rem;
+            background: transparent;
+            color: inherit;
+            cursor: pointer;
+        }
+        header button:hover { background: #ffffff14; }
+        main { padding: 1.5rem; }
+        code { color: #7aa2ff; }
+    </style>
+</head>
+<body>
+<header onmousedown="startDrag(event)">
+    <span class="title">Chromeless</span>
+    <button onclick="window.external.sendMessage('minimize')">&#8211;</button>
+    <button onclick="window.external.sendMessage('close')">&times;</button>
+</header>
+<main>
+    <p>The title bar is part of the page. Drag it, or resize from the edges.</p>
+    <p>Press <code>F12</code> or use <code>OpenDevTools()</code> to inspect the page.</p>
+</main>
+<script>
+    function startDrag(event) {
+        if (event.button !== 0) return;
+        if (event.target.closest('button')) return;
+        window.external.sendMessage('drag');
+    }
+</script>
+</body>
+</html>

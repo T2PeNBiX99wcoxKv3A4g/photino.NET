@@ -38,17 +38,38 @@ file beside the executable with `build-and-copy` below.
 
 Beyond the upstream surface, this fork exposes:
 
+- **Application**: `PhotinoApplication` owns the loop. `Run(Func<PhotinoWindow>)` creates the
+  window on the right thread — on Windows it moves the window and the loop to a dedicated STA
+  thread, so a top-level program needs no `[STAThread]` — and `RunAsync` returns the exit code as a
+  task. `ShutdownMode` and a cancellable `ShutdownRequested` decide when it ends.
+- **Dispatcher**: `PhotinoApplication.Dispatcher` runs work on the loop thread
+  (`Invoke`, `TryInvoke`, `BeginInvoke`, `InvokeAsync`), and a callback that throws is reported to
+  `DispatcherUnhandledException` instead of crossing the native boundary.
 - **Browser lifetime**: `ReleaseBrowser()` / `AttachBrowser()` drop and rebuild the browser of a
   hidden window, and `SetPageSuspended()` freezes the page without closing it.
-- **Startup**: `Prewarm()` starts the browser environment before a window exists; `WaitForClose`
-  warms it automatically unless `PrewarmEnabled = false`.
+- **Startup**: `Initialize()` / `Show()` / `Hide()` create the window and its page without showing
+  it; `Prewarm()` starts the browser environment before a window exists.
 - **Profiles**: `IsolateBrowserProfile`, `AddBrowserArgument` / `SetBrowserArguments`.
 - **Windows integration**: tray icon, notifications with click actions, global hot keys and shell
   shortcuts (`PhotinoTray`, `PhotinoNotification`, `PhotinoHotkey`, `PhotinoShortcut`).
 - **Page features**: `RegisterResourceHandler` with status, headers and ranges,
-  `SetGrantBrowserPermissions`, `SetDevToolsEnabled`, `SetContextMenuEnabled`,
-  `SetBrowserAcceleratorKeysEnabled`, and the Linux `WindowHandle`.
-- **Window frame**: `StartResizing` for an edge the page drew itself.
+  `SetGrantBrowserPermissions`, `SetDevToolsEnabled`, `OpenDevTools()`, `SetContextMenuEnabled`,
+  `SetBrowserAcceleratorKeysEnabled`, and the cross-platform `WindowHandle`.
+- **Window frame**: `WindowState`, `BeginWindowDrag` / `BeginWindowResize`, `ChromelessKeepFrame`
+  (frame kept, title bar drawn by the page) and the Linux chromeless drag regions that make a
+  page-drawn title bar work on Wayland.
+
+A whole application, with no class and no attribute:
+
+```csharp
+using System.Drawing;
+using Photino.NET;
+
+return PhotinoApplication.Current.Run(window => window
+    .SetTitle("Hello")
+    .SetSize(new Size(900, 620))
+    .Load("wwwroot/index.html"));
+```
 
 ## Build this repo
 
