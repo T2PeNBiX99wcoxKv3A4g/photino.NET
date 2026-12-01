@@ -21,21 +21,21 @@ public delegate void CppMessageDelegate(IntPtr message, IntPtr uri, IntPtr state
 
 /// <summary>Returns 1 to cancel the navigation, or to say the request was handled.</summary>
 [UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
-public delegate byte CppDecisionDelegate(string uri, IntPtr state);
+public delegate byte CppDecisionDelegate(IntPtr uri, IntPtr state);
 
 [UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
-public delegate void CppTextDelegate(string uri, IntPtr state);
+public delegate void CppTextDelegate(IntPtr uri, IntPtr state);
 
 /// <summary>Returns 0 for the default decision, 1 to allow, 2 to deny.</summary>
 [UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
-public delegate byte CppPermissionDelegate(byte kind, string origin, IntPtr state);
+public delegate byte CppPermissionDelegate(byte kind, IntPtr origin, IntPtr state);
 
 [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 public delegate void CppProcessFailedDelegate(byte kind, IntPtr state);
 
 /// <summary>1 when the script ran; the result is JSON when the engine can produce it.</summary>
 [UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
-public delegate void CppScriptResultDelegate(byte success, string result, IntPtr state);
+public delegate void CppScriptResultDelegate(byte success, IntPtr result, IntPtr state);
 
 [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 public delegate void CppStateChangedDelegate(byte oldState, byte newState, IntPtr state);
@@ -44,7 +44,7 @@ public delegate void CppStateChangedDelegate(byte oldState, byte newState, IntPt
 public delegate void CppFlagDelegate(byte value, IntPtr state);
 
 [UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
-public delegate void CppNotificationActivatedDelegate(string action);
+public delegate void CppNotificationActivatedDelegate(IntPtr action);
 
 [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 public delegate void CppTrayDelegate(IntPtr id);
@@ -103,7 +103,7 @@ internal delegate void CppNotificationIdDelegate(int id, IntPtr state);
 internal delegate void CppNotificationActionDelegate(int id, int actionIndex, IntPtr state);
 
 [UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
-internal delegate void CppNotificationInputDelegate(int id, string response, IntPtr state);
+internal delegate void CppNotificationInputDelegate(int id, IntPtr response, IntPtr state);
 
 [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 internal delegate void CppNotificationDismissedDelegate(int id, byte reason, IntPtr state);

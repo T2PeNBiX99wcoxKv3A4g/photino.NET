@@ -371,12 +371,12 @@ public partial class PhotinoWindow
         var handle = GCHandle.Alloc(completion);
         var pointer = GCHandle.ToIntPtr(handle);
 
-        var callback = new CppScriptResultDelegate((success, result, state) =>
+        var callback = new CppScriptResultDelegate((success, resultPtr, state) =>
         {
             if (ScriptCallbacks.TryRemove(state, out var entry))
                 entry.Handle.Free();
 
-            completion.TrySetResult(success != 0 ? result : null);
+            completion.TrySetResult(success != 0 ? ReadNativeString(resultPtr) : null);
         });
 
         ScriptCallbacks[pointer] = (callback, handle);
@@ -387,10 +387,10 @@ public partial class PhotinoWindow
         return completion.Task;
     }
 
-    private static byte OnPermissionRequested(byte kind, string origin, IntPtr state)
+    private static byte OnPermissionRequested(byte kind, IntPtr originPtr, IntPtr state)
     {
         var window = FromState(state);
-        var args = new PhotinoPermissionRequestEventArgs((PhotinoPermissionKind)kind, origin ?? "");
+        var args = new PhotinoPermissionRequestEventArgs((PhotinoPermissionKind)kind, ReadNativeString(originPtr));
 
         window?.PermissionRequested?.Invoke(window, args);
 
@@ -570,25 +570,27 @@ public partial class PhotinoWindow
         FullScreenChanged?.Invoke(this, fullScreen != 0);
     }
 
-    internal byte OnNavigationStarting(string uri, IntPtr state)
+    internal byte OnNavigationStarting(IntPtr uriPtr, IntPtr state)
     {
-        var args = new PhotinoNavigationStartingEventArgs(uri ?? "");
+        var uri = ReadNativeString(uriPtr);
+        var args = new PhotinoNavigationStartingEventArgs(uri);
         NavigationStarting?.Invoke(this, args);
         return (byte)(args.Cancel ? 1 : 0);
     }
 
-    internal byte OnNewWindowRequested(string uri, IntPtr state)
+    internal byte OnNewWindowRequested(IntPtr uriPtr, IntPtr state)
     {
-        var args = new PhotinoNewWindowRequestedEventArgs(uri ?? "");
+        var uri = ReadNativeString(uriPtr);
+        var args = new PhotinoNewWindowRequestedEventArgs(uri);
         NewWindowRequested?.Invoke(this, args);
         return (byte)(args.Handled ? 1 : 0);
     }
 
-    internal void OnContentLoading(string uri, IntPtr state) => ContentLoading?.Invoke(this, uri ?? "");
+    internal void OnContentLoading(IntPtr uriPtr, IntPtr state) => ContentLoading?.Invoke(this, ReadNativeString(uriPtr));
 
-    internal void OnContentLoaded(string uri, IntPtr state) => ContentLoaded?.Invoke(this, uri ?? "");
+    internal void OnContentLoaded(IntPtr uriPtr, IntPtr state) => ContentLoaded?.Invoke(this, ReadNativeString(uriPtr));
 
-    internal void OnInitialContentLoaded(string uri, IntPtr state) => InitialContentLoaded?.Invoke(this, uri ?? "");
+    internal void OnInitialContentLoaded(IntPtr uriPtr, IntPtr state) => InitialContentLoaded?.Invoke(this, ReadNativeString(uriPtr));
 
     /// <summary>Marks the window closed when the application loop ends with it still open.</summary>
     internal void MarkClosed()

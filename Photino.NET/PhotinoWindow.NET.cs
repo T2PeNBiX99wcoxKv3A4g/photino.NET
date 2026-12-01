@@ -2878,7 +2878,7 @@ public partial class PhotinoWindow
 
         if (clicked is not null)
         {
-            callback = action => clicked(action);
+            callback = action => clicked(ReadNativeString(action));
             KeepNotificationCallback(callback);
         }
 

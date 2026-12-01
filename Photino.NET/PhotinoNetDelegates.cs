@@ -283,9 +283,9 @@ public partial class PhotinoWindow
     /// <summary>
     ///     Invokes registered user-defined handler methods when the browser requests a popup or new window.
     /// </summary>
-    internal byte OnPopupRequested(string uri, IntPtr state)
+    internal byte OnPopupRequested(IntPtr uriPtr, IntPtr state)
     {
-        var args = new PopupRequestedEventArgs(this, uri, "", 0, 0, 0, 0);
+        var args = new PopupRequestedEventArgs(this, ReadNativeString(uriPtr), "", 0, 0, 0, 0);
         PopupRequested?.Invoke(this, args);
         return (byte)(args.Handled ? 1 : 0);
     }
@@ -452,7 +452,7 @@ public partial class PhotinoWindow
     }
 
     /// <summary>Reads a callback string: wide on Windows, UTF-8 on the other platforms.</summary>
-    private static string ReadNativeString(IntPtr value) =>
+    internal static string ReadNativeString(IntPtr value) =>
         value == IntPtr.Zero
             ? string.Empty
             : OperatingSystem.IsWindows()
