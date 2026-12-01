@@ -168,7 +168,7 @@ public partial class PhotinoWindow
     ///     The folder the browser keeps its profile in: cookies, cache, local storage. On Windows this
     ///     is the WebView2 user data folder.
     /// </summary>
-    public string UserDataFolder
+    public string? UserDataFolder
     {
         get => TemporaryFilesPath;
         set => TemporaryFilesPath = value;
@@ -363,7 +363,7 @@ public partial class PhotinoWindow
     ///     title bar keeps its buttons clickable.
     /// </summary>
     public PhotinoWindow SetLinuxChromelessDragRegions(PhotinoLayoutRegion[] drag,
-        PhotinoLayoutRegion[] noDrag = null)
+        PhotinoLayoutRegion[]? noDrag = null)
     {
         EnsureLinuxSupport();
 
@@ -401,7 +401,7 @@ public partial class PhotinoWindow
     //EVENTS
 
     /// <summary>Raised when the native window has been closed.</summary>
-    public event EventHandler Closed;
+    public event EventHandler? Closed;
 
     /// <summary>Raised when the window state really changed.</summary>
     public event EventHandler<PhotinoStateChangedEventArgs>? StateChanged;

@@ -44,12 +44,12 @@ public partial class PhotinoWindow
     private CppResourceRequestedDelegate? _resourceRequested;
 
     private bool _resourceHandlerInstalled;
-    internal Dictionary<string, NetCustomSchemeDelegate> CustomSchemes = new();
+    internal Dictionary<string, NetCustomSchemeDelegate?> CustomSchemes = new();
 
     internal Dictionary<string, NetResourceHandler> ResourceHandlers = new();
 
     //FLUENT EVENT HANDLER REGISTRATION
-    public event EventHandler<Point> WindowLocationChanged;
+    public event EventHandler<Point>? WindowLocationChanged;
 
     /// <summary>
     ///     Registers user-defined handler methods to receive callbacks from the native window when its location changes.
@@ -77,7 +77,7 @@ public partial class PhotinoWindow
         WindowLocationChanged?.Invoke(this, location);
     }
 
-    public event EventHandler<Size> WindowSizeChanged;
+    public event EventHandler<Size>? WindowSizeChanged;
 
     /// <summary>
     ///     Registers user-defined handler methods to receive callbacks from the native window when its size changes.
@@ -103,7 +103,7 @@ public partial class PhotinoWindow
         WindowSizeChanged?.Invoke(this, size);
     }
 
-    public event EventHandler WindowFocusIn;
+    public event EventHandler? WindowFocusIn;
 
     /// <summary>
     ///     Registers registered user-defined handler methods to receive callbacks from the native window when it is focused
@@ -129,7 +129,7 @@ public partial class PhotinoWindow
         WindowFocusIn?.Invoke(this, EventArgs.Empty);
     }
 
-    public event EventHandler WindowMaximized;
+    public event EventHandler? WindowMaximized;
 
     /// <summary>
     ///     Registers user-defined handler methods to receive callbacks from the native window when it is maximized.
@@ -154,7 +154,7 @@ public partial class PhotinoWindow
         WindowMaximized?.Invoke(this, EventArgs.Empty);
     }
 
-    public event EventHandler WindowRestored;
+    public event EventHandler? WindowRestored;
 
     /// <summary>
     ///     Registers user-defined handler methods to receive callbacks from the native window when it is restored.
@@ -179,7 +179,7 @@ public partial class PhotinoWindow
         WindowRestored?.Invoke(this, EventArgs.Empty);
     }
 
-    public event EventHandler WindowFocusOut;
+    public event EventHandler? WindowFocusOut;
 
     /// <summary>
     ///     Registers registered user-defined handler methods to receive callbacks from the native window when it is focused
@@ -205,7 +205,7 @@ public partial class PhotinoWindow
         WindowFocusOut?.Invoke(this, EventArgs.Empty);
     }
 
-    public event EventHandler WindowMinimized;
+    public event EventHandler? WindowMinimized;
 
     /// <summary>
     ///     Registers user-defined handler methods to receive callbacks from the native window when it is minimized.
@@ -230,7 +230,7 @@ public partial class PhotinoWindow
         WindowMinimized?.Invoke(this, EventArgs.Empty);
     }
 
-    public event EventHandler<string> WebMessageReceived;
+    public event EventHandler<string>? WebMessageReceived;
 
     /// <summary>
     ///     Registers user-defined handler methods to receive callbacks from the native window when it sends a message.
@@ -261,7 +261,7 @@ public partial class PhotinoWindow
         WebMessageReceived?.Invoke(this, message);
     }
 
-    public event EventHandler<PopupRequestedEventArgs> PopupRequested;
+    public event EventHandler<PopupRequestedEventArgs>? PopupRequested;
 
     /// <summary>
     ///     Registers user-defined handler methods to receive callbacks when the browser requests a popup or new window.
@@ -288,7 +288,7 @@ public partial class PhotinoWindow
         return (byte)(args.Handled ? 1 : 0);
     }
 
-    public event NetClosingDelegate WindowClosing;
+    public event NetClosingDelegate? WindowClosing;
 
     /// <summary>
     ///     Registers user-defined handler methods to receive callbacks from the native window when the window is about to
@@ -320,7 +320,7 @@ public partial class PhotinoWindow
         if (Closing is not null)
             Closing.Invoke(this, args);
 
-        var doNotClose = WindowClosing?.Invoke(this, null);
+        var doNotClose = WindowClosing?.Invoke(this, EventArgs.Empty);
 
         if (doNotClose ?? false || args.Cancel)
             noClose = 1;
@@ -329,9 +329,9 @@ public partial class PhotinoWindow
     }
 
     /// <summary>The newer, cancellable form of <see cref="WindowClosing" />.</summary>
-    public event EventHandler<CancelEventArgs> Closing;
+    public event EventHandler<CancelEventArgs>? Closing;
 
-    public event EventHandler WindowCreating;
+    public event EventHandler? WindowCreating;
 
     /// <summary>
     ///     Registers user-defined handler methods to receive callbacks before the native window is created.
@@ -353,10 +353,10 @@ public partial class PhotinoWindow
     /// </summary>
     internal void OnWindowCreating()
     {
-        WindowCreating?.Invoke(this, null);
+        WindowCreating?.Invoke(this, EventArgs.Empty);
     }
 
-    public event EventHandler WindowCreated;
+    public event EventHandler? WindowCreated;
 
     /// <summary>
     ///     Registers user-defined handler methods to receive callbacks after the native window is created.
@@ -378,7 +378,7 @@ public partial class PhotinoWindow
     /// </summary>
     internal void OnWindowCreated()
     {
-        WindowCreated?.Invoke(this, null);
+        WindowCreated?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>

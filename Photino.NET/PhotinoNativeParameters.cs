@@ -19,21 +19,21 @@ internal struct PhotinoNativeParameters
     /// <summary>Handed back to every callback, so a handler does not have to look the window up.</summary>
     internal IntPtr State;
 
-    [MarshalAs(UnmanagedType.LPUTF8Str)] internal string StartString;
+    [MarshalAs(UnmanagedType.LPUTF8Str)] internal string? StartString;
 
-    [MarshalAs(UnmanagedType.LPUTF8Str)] internal string StartUrl;
+    [MarshalAs(UnmanagedType.LPUTF8Str)] internal string? StartUrl;
 
-    [MarshalAs(UnmanagedType.LPUTF8Str)] internal string Title;
+    [MarshalAs(UnmanagedType.LPUTF8Str)] internal string? Title;
 
-    [MarshalAs(UnmanagedType.LPUTF8Str)] internal string WindowIconFile;
+    [MarshalAs(UnmanagedType.LPUTF8Str)] internal string? WindowIconFile;
 
-    [MarshalAs(UnmanagedType.LPUTF8Str)] internal string TemporaryFilesPath;
+    [MarshalAs(UnmanagedType.LPUTF8Str)] internal string? TemporaryFilesPath;
 
-    [MarshalAs(UnmanagedType.LPUTF8Str)] internal string UserAgent;
+    [MarshalAs(UnmanagedType.LPUTF8Str)] internal string? UserAgent;
 
-    [MarshalAs(UnmanagedType.LPUTF8Str)] internal string BrowserControlInitParameters;
+    [MarshalAs(UnmanagedType.LPUTF8Str)] internal string? BrowserControlInitParameters;
 
-    [MarshalAs(UnmanagedType.LPUTF8Str)] internal string NotificationRegistrationId;
+    [MarshalAs(UnmanagedType.LPUTF8Str)] internal string? NotificationRegistrationId;
 
     internal IntPtr NativeParent;
 

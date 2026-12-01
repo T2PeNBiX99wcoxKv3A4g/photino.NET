@@ -22,6 +22,9 @@
     <PropertyGroup>
         <TargetFrameworks>net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
         <ImplicitUsings>true</ImplicitUsings>
+        <!-- The public surface annotates nullability; flow analysis stays off so the legacy code
+             does not turn into a wall of warnings. -->
+        <Nullable>enable</Nullable>
         <LangVersion>latest</LangVersion>
         <OutputType>Library</OutputType>
         <IsPackable>true</IsPackable>

@@ -117,23 +117,23 @@ public sealed class PhotinoDispatcherUnhandledExceptionEventArgs(Exception excep
 }
 
 /// <summary>One notification event.</summary>
-public class PhotinoNotificationEventArgs(int notificationId, object state) : EventArgs
+public class PhotinoNotificationEventArgs(int notificationId, object? state) : EventArgs
 {
     public int NotificationId { get; } = notificationId;
 
     /// <summary>Whatever the application stored with the notification.</summary>
-    public object State { get; } = state;
+    public object? State { get; } = state;
 }
 
 /// <summary>A notification button was pressed.</summary>
-public sealed class PhotinoNotificationActionEventArgs(int notificationId, int actionIndex, object state)
+public sealed class PhotinoNotificationActionEventArgs(int notificationId, int actionIndex, object? state)
     : PhotinoNotificationEventArgs(notificationId, state)
 {
     public int ActionIndex { get; } = actionIndex;
 }
 
 /// <summary>Text was entered into a notification.</summary>
-public sealed class PhotinoNotificationInputEventArgs(int notificationId, string response, object state)
+public sealed class PhotinoNotificationInputEventArgs(int notificationId, string response, object? state)
     : PhotinoNotificationEventArgs(notificationId, state)
 {
     public string Response { get; } = response;
@@ -143,7 +143,7 @@ public sealed class PhotinoNotificationInputEventArgs(int notificationId, string
 public sealed class PhotinoNotificationDismissedEventArgs(
     int notificationId,
     PhotinoNotificationDismissalReason reason,
-    object state) : PhotinoNotificationEventArgs(notificationId, state)
+    object? state) : PhotinoNotificationEventArgs(notificationId, state)
 {
     public PhotinoNotificationDismissalReason Reason { get; } = reason;
 }

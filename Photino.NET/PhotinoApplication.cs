@@ -15,7 +15,7 @@ namespace Photino.NET;
 /// </remarks>
 public sealed class PhotinoApplication
 {
-    private static PhotinoApplication _current;
+    private static PhotinoApplication? _current;
 
     private static readonly CppAppStateDelegate StartupCallback = state => Instance(state).RaiseStartup();
     private static readonly CppShutdownRequestedDelegate ShutdownRequestedCallback = OnShutdownRequested;
@@ -39,7 +39,7 @@ public sealed class PhotinoApplication
 
     private readonly object _gate = new();
     private readonly List<PhotinoWindow> _windows = [];
-    private readonly Dictionary<int, object> _notificationStates = [];
+    private readonly Dictionary<int, object?> _notificationStates = [];
     private GCHandle _state;
     private bool _started;
     private int _notificationsConfigured;
@@ -68,7 +68,7 @@ public sealed class PhotinoApplication
     public static nuint NativeRuntimeInfoRecordSize => Photino_AbiRuntimeInfoSize();
 
     /// <summary>The first window that was registered, which is the one the loop usually owns.</summary>
-    public PhotinoWindow MainWindow
+    public PhotinoWindow? MainWindow
     {
         get
         {
@@ -97,7 +97,7 @@ public sealed class PhotinoApplication
     public PhotinoShutdownMode ShutdownMode { get; set; } = PhotinoShutdownMode.OnLastWindowClose;
 
     /// <summary>Raised once, before the message loop starts.</summary>
-    public event EventHandler Startup;
+    public event EventHandler? Startup;
 
     /// <summary>Raised when something asks the application to quit; cancel it to stay open.</summary>
     public event EventHandler<PhotinoShutdownRequestedEventArgs>? ShutdownRequested;
@@ -106,13 +106,13 @@ public sealed class PhotinoApplication
     public event EventHandler<PhotinoExitEventArgs>? Exit;
 
     /// <summary>Raised when a callback a window handler let through reaches the dispatcher.</summary>
-    public event EventHandler<PhotinoDispatcherUnhandledExceptionEventArgs> DispatcherUnhandledException;
+    public event EventHandler<PhotinoDispatcherUnhandledExceptionEventArgs>? DispatcherUnhandledException;
 
     /// <summary>
     ///     The exception that ended the loop, when a dispatched callback failed and nothing handled
     ///     it.
     /// </summary>
-    public Exception LastUnhandledException { get; private set; }
+    public Exception? LastUnhandledException { get; private set; }
 
     /// <summary>Reports a failed dispatched callback and stops the application unless handled.</summary>
     internal void ReportDispatcherException(Exception exception)
@@ -215,7 +215,7 @@ public sealed class PhotinoApplication
     private int RunOnStaThread(Func<PhotinoWindow> create)
     {
         var exitCode = 0;
-        ExceptionDispatchInfo failure = null;
+        ExceptionDispatchInfo? failure = null;
 
         var thread = new Thread(() =>
         {
@@ -269,7 +269,7 @@ public sealed class PhotinoApplication
     ///     <c>-1</c> is an invalid request, <c>-2</c> means the platform backend could not start, and
     ///     <c>-3</c> means the platform refused to show it.
     /// </remarks>
-    public int ShowNotification(string title, string body, string iconPath = null, object state = null)
+    public int ShowNotification(string title, string body, string? iconPath = null, object? state = null)
     {
         var id = Photino_App_ShowNotification(title ?? "", body ?? "", iconPath ?? "");
 
@@ -392,7 +392,7 @@ public sealed class PhotinoApplication
     ///     Starts the loop once. Every later caller waits for the one that started it, which is what a
     ///     second window calling <c>WaitForClose</c> does.
     /// </summary>
-    internal int EnterLoop(PhotinoWindow window)
+    internal int EnterLoop(PhotinoWindow? window)
     {
         if (window is not null)
             Register(window);
@@ -558,7 +558,7 @@ public sealed class PhotinoApplication
         NotificationFailed?.Invoke(this, new PhotinoNotificationEventArgs(id, state));
     }
 
-    private object TakeNotificationState(int id)
+    private object? TakeNotificationState(int id)
     {
         lock (_gate)
         {
@@ -572,7 +572,7 @@ public sealed class PhotinoApplication
     /// <summary>What notifications are attributed to; set by <see cref="PhotinoNotifications" />.</summary>
     internal string AppName { get; set; } = "Photino";
 
-    internal string AppIcon { get; set; }
+    internal string? AppIcon { get; set; }
 
-    internal string NotificationRegistrationId { get; set; }
+    internal string? NotificationRegistrationId { get; set; }
 }

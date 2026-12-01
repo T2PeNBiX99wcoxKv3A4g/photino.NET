@@ -19,7 +19,7 @@ public partial class PhotinoWindow
 
     private readonly int _managedThreadId;
 
-    private string _iconFile;
+    private string? _iconFile;
 
     ///<summary>Gets or sets the native window maximum height in pixels.</summary>
     private int _maxHeight = int.MaxValue;
@@ -104,7 +104,7 @@ public partial class PhotinoWindow
     ///     If a parent window is specified, this window will be created as a child of the specified parent window.
     /// </remarks>
     /// <param name="parent">The parent PhotinoWindow. This is optional and defaults to null.</param>
-    public PhotinoWindow(PhotinoWindow parent = null)
+    public PhotinoWindow(PhotinoWindow? parent = null)
     {
         Parent = parent;
         _managedThreadId = Environment.CurrentManagedThreadId;
@@ -160,7 +160,7 @@ public partial class PhotinoWindow
     /// <summary>
     ///     Indicates the version of MacOS
     /// </summary>
-    public static Version MacOsVersion =>
+    public static Version? MacOsVersion =>
         IsMacOsPlatform ? Version.Parse(RuntimeInformation.OSDescription.Split(' ')[1]) : null;
 
     /// <summary>
@@ -488,7 +488,7 @@ public partial class PhotinoWindow
         get
         {
             if (_nativeInstance == IntPtr.Zero)
-                return _startupParameters.UserAgent;
+                return _startupParameters.UserAgent!;
 
             var userAgent = string.Empty;
             Invoke(() =>
@@ -767,7 +767,7 @@ public partial class PhotinoWindow
     ///     The file path to the icon.
     /// </value>
     /// <exception cref="System.ArgumentException">Icon file: {value} does not exist.</exception>
-    public string IconFile
+    public string? IconFile
     {
         get => _iconFile;
         set
@@ -786,7 +786,7 @@ public partial class PhotinoWindow
                 if (_nativeInstance == IntPtr.Zero)
                     _startupParameters.WindowIconFile = _iconFile;
                 else
-                    Invoke(() => Photino_SetIconFile(_nativeInstance, _iconFile));
+                    Invoke(() => Photino_SetIconFile(_nativeInstance, _iconFile!));
             }
         }
     }
@@ -963,7 +963,7 @@ public partial class PhotinoWindow
     ///     Gets the reference to parent PhotinoWindow instance.
     ///     This property can only be set in the constructor and it is optional.
     /// </summary>
-    public PhotinoWindow Parent { get; }
+    public PhotinoWindow? Parent { get; }
 
     /// <summary>
     ///     Gets or sets whether the native window can be resized by the user.
@@ -1041,7 +1041,7 @@ public partial class PhotinoWindow
     ///     https://developer.apple.com/documentation/webkit/wkwebviewconfiguration?language=objc
     ///     https://developer.apple.com/documentation/webkit/wkpreferences?language=objc
     /// </summary>
-    public string BrowserControlInitParameters
+    public string? BrowserControlInitParameters
     {
         get => _startupParameters.BrowserControlInitParameters;
         set
@@ -1108,7 +1108,7 @@ public partial class PhotinoWindow
     /// <exception cref="ApplicationException">
     ///     Thrown if trying to set value after native window is initalized.
     /// </exception>
-    public string StartString
+    public string? StartString
     {
         get => _startupParameters.StartString;
         set
@@ -1118,7 +1118,7 @@ public partial class PhotinoWindow
             {
                 if (_nativeInstance != IntPtr.Zero)
                     throw new ApplicationException($"{nameof(ss)} cannot be changed after Photino Window is initialized");
-                LoadRawString(value);
+                LoadRawString(value!);
             }
         }
     }
@@ -1134,7 +1134,7 @@ public partial class PhotinoWindow
     /// <exception cref="ApplicationException">
     ///     Thrown if trying to set value after native window is initalized.
     /// </exception>
-    public string StartUrl
+    public string? StartUrl
     {
         get => _startupParameters.StartUrl;
         set
@@ -1144,7 +1144,7 @@ public partial class PhotinoWindow
             {
                 if (_nativeInstance != IntPtr.Zero)
                     throw new ApplicationException($"{nameof(su)} cannot be changed after Photino Window is initialized");
-                Load(value);
+                Load(value!);
             }
         }
     }
@@ -1159,7 +1159,7 @@ public partial class PhotinoWindow
     /// <exception cref="ApplicationException">
     ///     Thrown if platform is not Windows.
     /// </exception>
-    public string TemporaryFilesPath
+    public string? TemporaryFilesPath
     {
         get => _startupParameters.TemporaryFilesPath;
         set
@@ -1217,7 +1217,7 @@ public partial class PhotinoWindow
     /// <exception cref="ApplicationException">
     ///     Thrown if platform is not Windows.
     /// </exception>
-    public string NotificationRegistrationId
+    public string? NotificationRegistrationId
     {
         get => _startupParameters.NotificationRegistrationId;
         set
@@ -1242,7 +1242,7 @@ public partial class PhotinoWindow
         get
         {
             if (_nativeInstance == IntPtr.Zero)
-                return _startupParameters.Title;
+                return _startupParameters.Title!;
 
             var title = string.Empty;
             Invoke(() =>
@@ -1367,7 +1367,7 @@ public partial class PhotinoWindow
     ///     Set assigns a new handler to the event.
     /// </summary>
     /// <seealso cref="WebMessageReceived" />
-    public EventHandler<string> WebMessageReceivedHandler
+    public EventHandler<string>? WebMessageReceivedHandler
     {
         get => WebMessageReceived;
         set => WebMessageReceived += value;
@@ -1394,7 +1394,7 @@ public partial class PhotinoWindow
     ///     Set assigns a new handler to the event.
     /// </summary>
     /// <seealso cref="WindowClosing" />
-    public NetClosingDelegate WindowClosingHandler
+    public NetClosingDelegate? WindowClosingHandler
     {
         get => WindowClosing;
         set => WindowClosing += value;
@@ -1405,7 +1405,7 @@ public partial class PhotinoWindow
     ///     Set assigns a new handler to the event.
     /// </summary>
     /// <seealso cref="WindowCreating" />
-    public EventHandler WindowCreatingHandler
+    public EventHandler? WindowCreatingHandler
     {
         get => WindowCreating;
         set => WindowCreating += value;
@@ -1416,7 +1416,7 @@ public partial class PhotinoWindow
     ///     Set assigns a new handler to the event.
     /// </summary>
     /// <seealso cref="WindowCreated" />
-    public EventHandler WindowCreatedHandler
+    public EventHandler? WindowCreatedHandler
     {
         get => WindowCreated;
         set => WindowCreated += value;
@@ -1427,7 +1427,7 @@ public partial class PhotinoWindow
     ///     Set assigns a new handler to the event.
     /// </summary>
     /// <seealso cref="WindowLocationChanged" />
-    public EventHandler<Point> WindowLocationChangedHandler
+    public EventHandler<Point>? WindowLocationChangedHandler
     {
         get => WindowLocationChanged;
         set => WindowLocationChanged += value;
@@ -1438,7 +1438,7 @@ public partial class PhotinoWindow
     ///     Set assigns a new handler to the event.
     /// </summary>
     /// <seealso cref="WindowSizeChanged" />
-    public EventHandler<Size> WindowSizeChangedHandler
+    public EventHandler<Size>? WindowSizeChangedHandler
     {
         get => WindowSizeChanged;
         set => WindowSizeChanged += value;
@@ -1449,7 +1449,7 @@ public partial class PhotinoWindow
     ///     Set assigns a new handler to the event.
     /// </summary>
     /// <seealso cref="WindowFocusIn" />
-    public EventHandler WindowFocusInHandler
+    public EventHandler? WindowFocusInHandler
     {
         get => WindowFocusIn;
         set => WindowFocusIn += value;
@@ -1460,7 +1460,7 @@ public partial class PhotinoWindow
     ///     Set assigns a new handler to the event.
     /// </summary>
     /// <seealso cref="WindowFocusOut" />
-    public EventHandler WindowFocusOutHandler
+    public EventHandler? WindowFocusOutHandler
     {
         get => WindowFocusOut;
         set => WindowFocusOut += value;
@@ -1471,7 +1471,7 @@ public partial class PhotinoWindow
     ///     Set assigns a new handler to the event.
     /// </summary>
     /// <seealso cref="WindowMaximized" />
-    public EventHandler WindowMaximizedHandler
+    public EventHandler? WindowMaximizedHandler
     {
         get => WindowMaximized;
         set => WindowMaximized += value;
@@ -1482,7 +1482,7 @@ public partial class PhotinoWindow
     ///     Set assigns a new handler to the event.
     /// </summary>
     /// <seealso cref="WindowRestored" />
-    public EventHandler WindowRestoredHandler
+    public EventHandler? WindowRestoredHandler
     {
         get => WindowRestored;
         set => WindowRestored += value;
@@ -1493,7 +1493,7 @@ public partial class PhotinoWindow
     ///     Set assigns a new handler to the event.
     /// </summary>
     /// <seealso cref="WindowMinimized" />
-    public EventHandler WindowMinimizedHandler
+    public EventHandler? WindowMinimizedHandler
     {
         get => WindowMinimized;
         set => WindowMinimized += value;
@@ -1784,7 +1784,7 @@ public partial class PhotinoWindow
         // This behavior seems to have changed with macOS Sonoma.
         // Therefore we determine the version of macOS and only apply the
         // workaround for older versions.
-        if (IsMacOsPlatform && MacOsVersion.Major < 23)
+        if (IsMacOsPlatform && MacOsVersion is { Major: < 23 })
         {
             var workArea = MainMonitor.WorkArea.Size;
             location.Y = location.Y >= 0
@@ -2920,8 +2920,8 @@ public partial class PhotinoWindow
     /// <param name="multiSelect">Whether multiple selections are allowed</param>
     /// <param name="filters">Array of <see cref="Extensions" /> for filtering.</param>
     /// <returns>Array of file paths as strings</returns>
-    public string[] ShowOpenFile(string title = "Choose file", string defaultPath = null, bool multiSelect = false,
-        (string Name, string[] Extensions)[] filters = null) =>
+    public string[] ShowOpenFile(string title = "Choose file", string? defaultPath = null, bool multiSelect = false,
+        (string Name, string[] Extensions)[]? filters = null) =>
         ShowOpenDialog(false, title, defaultPath, multiSelect, filters);
 
     /// <summary>
@@ -2938,8 +2938,8 @@ public partial class PhotinoWindow
     /// <param name="multiSelect">Whether multiple selections are allowed</param>
     /// <param name="filters">Array of <see cref="Extensions" /> for filtering.</param>
     /// <returns>Array of file paths as strings</returns>
-    public async Task<string[]> ShowOpenFileAsync(string title = "Choose file", string defaultPath = null,
-        bool multiSelect = false, (string Name, string[] Extensions)[] filters = null)
+    public async Task<string[]> ShowOpenFileAsync(string title = "Choose file", string? defaultPath = null,
+        bool multiSelect = false, (string Name, string[] Extensions)[]? filters = null)
     {
         return await Task.Run(() => ShowOpenFile(title, defaultPath, multiSelect, filters));
     }
@@ -2954,8 +2954,8 @@ public partial class PhotinoWindow
     /// <param name="defaultPath">Default path. Defaults to <see cref="Environment.SpecialFolder.MyDocuments" /></param>
     /// <param name="multiSelect">Whether multiple selections are allowed</param>
     /// <returns>Array of folder paths as strings</returns>
-    public string[] ShowOpenFolder(string title = "Select folder", string defaultPath = null, bool multiSelect = false) =>
-        ShowOpenDialog(true, title, defaultPath, multiSelect, null);
+    public string[] ShowOpenFolder(string title = "Select folder", string? defaultPath = null, bool multiSelect = false) =>
+        ShowOpenDialog(true, title, defaultPath!, multiSelect, null);
 
     /// <summary>
     ///     Async version is required for Photino.Blazor
@@ -2967,7 +2967,7 @@ public partial class PhotinoWindow
     /// <param name="defaultPath">Default path. Defaults to <see cref="Environment.SpecialFolder.MyDocuments" /></param>
     /// <param name="multiSelect">Whether multiple selections are allowed</param>
     /// <returns>Array of folder paths as strings</returns>
-    public async Task<string[]> ShowOpenFolderAsync(string title = "Choose file", string defaultPath = null,
+    public async Task<string[]> ShowOpenFolderAsync(string title = "Choose file", string? defaultPath = null,
         bool multiSelect = false)
     {
         return await Task.Run(() => ShowOpenFolder(title, defaultPath, multiSelect));
@@ -2986,13 +2986,13 @@ public partial class PhotinoWindow
     /// <param name="defaultPath">Default path. Defaults to <see cref="Environment.SpecialFolder.MyDocuments" /></param>
     /// <param name="filters">Array of <see cref="Extensions" /> for filtering.</param>
     /// <returns></returns>
-    public string ShowSaveFile(string title = "Save file", string defaultPath = null,
-        (string Name, string[] Extensions)[] filters = null)
+    public string? ShowSaveFile(string title = "Save file", string? defaultPath = null,
+        (string Name, string[] Extensions)[]? filters = null)
     {
         defaultPath ??= Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
         filters ??= Array.Empty<(string, string[])>();
 
-        string result = null;
+        string? result = null;
         var nativeFilters = GetNativeFilters(filters);
 
         Invoke(() =>
@@ -3001,7 +3001,7 @@ public partial class PhotinoWindow
             result = Marshal.PtrToStringAuto(ptrResult);
         });
 
-        return result;
+        return result!;
     }
 
     /// <summary>
@@ -3017,8 +3017,8 @@ public partial class PhotinoWindow
     /// <param name="defaultPath">Default path. Defaults to <see cref="Environment.SpecialFolder.MyDocuments" /></param>
     /// <param name="filters">Array of <see cref="Extensions" /> for filtering.</param>
     /// <returns></returns>
-    public async Task<string> ShowSaveFileAsync(string title = "Choose file", string defaultPath = null,
-        (string Name, string[] Extensions)[] filters = null)
+    public async Task<string?> ShowSaveFileAsync(string title = "Choose file", string? defaultPath = null,
+        (string Name, string[] Extensions)[]? filters = null)
     {
         return await Task.Run(() => ShowSaveFile(title, defaultPath, filters));
     }
@@ -3041,7 +3041,7 @@ public partial class PhotinoWindow
     {
         var result = PhotinoDialogResult.Cancel;
         Invoke(() => result = Photino_ShowMessage(_nativeInstance, title, text, buttons, icon));
-        return result;
+        return result!;
     }
 
     /// <summary>
@@ -3053,8 +3053,8 @@ public partial class PhotinoWindow
     /// <param name="multiSelect">Whether multiple selections are allowed</param>
     /// <param name="filters">Array of <see cref="Extensions" /> for filtering.</param>
     /// <returns>Array of paths</returns>
-    private string[] ShowOpenDialog(bool foldersOnly, string title, string defaultPath, bool multiSelect,
-        (string Name, string[] Extensions)[] filters)
+    private string[] ShowOpenDialog(bool foldersOnly, string title, string? defaultPath, bool multiSelect,
+        (string Name, string[] Extensions)[]? filters)
     {
         defaultPath ??= Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
         filters ??= Array.Empty<(string, string[])>();
@@ -3074,7 +3074,7 @@ public partial class PhotinoWindow
             results = new string[resultCount];
             Marshal.Copy(ptrResults, ptrArray, 0, resultCount);
             for (var i = 0; i < resultCount; i++)
-                results[i] = Marshal.PtrToStringAuto(ptrArray[i]);
+                results[i] = Marshal.PtrToStringAuto(ptrArray[i]) ?? string.Empty;
         });
 
         return results;
