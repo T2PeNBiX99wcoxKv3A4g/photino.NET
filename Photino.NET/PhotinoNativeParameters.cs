@@ -196,7 +196,7 @@ internal struct PhotinoNativeParameters
         if (!string.IsNullOrWhiteSpace(windowIconFile) && !File.Exists(windowIconFile))
             response.Add($"WindowIconFile: {windowIconFile} cannot be found");
 
-        if (isWindows && Chromeless && (UseOsDefaultLocation || UseOsDefaultSize))
+        if (isWindows && Chromeless && !ChromelessKeepFrame && (UseOsDefaultLocation || UseOsDefaultSize))
             response.Add(
                 "Chromeless cannot be used with UseOsDefaultLocation or UseOsDefaultSize on Windows. Size and location must be specified.");
 

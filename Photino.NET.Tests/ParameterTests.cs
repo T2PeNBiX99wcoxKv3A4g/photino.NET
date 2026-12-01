@@ -93,6 +93,21 @@ public class ParameterTests
 
         Assert.Contains(parameters.GetParamErrors(), error => error.Contains("Chromeless"));
     }
+
+    [Fact]
+    public void A_chromeless_window_that_keeps_the_frame_can_use_the_os_defaults()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;
+
+        var parameters = Valid();
+        parameters.Chromeless = true;
+        parameters.ChromelessKeepFrame = true;
+        parameters.UseOsDefaultLocation = true;
+        parameters.UseOsDefaultSize = true;
+
+        Assert.DoesNotContain(parameters.GetParamErrors(), error => error.Contains("Chromeless"));
+    }
 }
 
 /// <summary>How the diagnostics record reads back.</summary>
