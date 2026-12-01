@@ -253,12 +253,14 @@ public partial class PhotinoWindow
     /// <summary>
     ///     Invokes registered user-defined handler methods when the native window sends a message.
     /// </summary>
-    internal void OnWebMessageReceived(string message, string uri, IntPtr state)
+    internal void OnWebMessageReceived(IntPtr message, IntPtr uri, IntPtr state)
     {
-        if (TryHandleScriptExecutionCallback(message))
+        var text = ReadNativeString(message);
+
+        if (TryHandleScriptExecutionCallback(text))
             return;
 
-        WebMessageReceived?.Invoke(this, message);
+        WebMessageReceived?.Invoke(this, text);
     }
 
     public event EventHandler<PopupRequestedEventArgs>? PopupRequested;
@@ -449,10 +451,21 @@ public partial class PhotinoWindow
         }
     }
 
+    /// <summary>Reads a callback string: wide on Windows, UTF-8 on the other platforms.</summary>
+    private static string ReadNativeString(IntPtr value) =>
+        value == IntPtr.Zero
+            ? string.Empty
+            : OperatingSystem.IsWindows()
+                ? Marshal.PtrToStringUni(value) ?? string.Empty
+                : Marshal.PtrToStringUTF8(value) ?? string.Empty;
+
     /// <summary>Answers one scheme request, richer than the constructor's callback allows.</summary>
-    private IntPtr OnResourceRequest(ulong requestId, string url, string method, string requestHeaders,
+    private IntPtr OnResourceRequest(ulong requestId, IntPtr urlPtr, IntPtr methodPtr, IntPtr requestHeadersPtr,
         IntPtr body, nuint bodyLength)
     {
+        var url = ReadNativeString(urlPtr);
+        var method = ReadNativeString(methodPtr);
+        var requestHeaders = ReadNativeString(requestHeadersPtr);
         var colon = url.IndexOf(':');
 
         if (colon < 0)
@@ -595,6 +608,10 @@ public partial class PhotinoWindow
 
         return this;
     }
+
+    /// <summary>The native form of <see cref="OnCustomScheme" />: the strings arrive in the platform's encoding.</summary>
+    private IntPtr OnCustomSchemeNative(IntPtr url, IntPtr requestHeaders) =>
+        OnCustomScheme(ReadNativeString(url), ReadNativeString(requestHeaders));
 
     /// <summary>
     ///     Invokes registered user-defined handler methods for user-defined custom schemes (other than 'http','https', and

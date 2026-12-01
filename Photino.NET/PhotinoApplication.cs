@@ -42,6 +42,7 @@ public sealed class PhotinoApplication
     private readonly Dictionary<int, object?> _notificationStates = [];
     private GCHandle _state;
     private bool _started;
+    private int _loopThreadId;
     private int _notificationsConfigured;
 
     private PhotinoApplication()
@@ -446,9 +447,18 @@ public sealed class PhotinoApplication
             Register(window);
 
         if (_started)
+        {
+            // A second window is constructed and then asks to run. When the caller is the loop
+            // thread itself (a popup opened from a page message), waiting for the loop to end
+            // would sleep on the thread that pumps it, so the window is simply left open.
+            if (Environment.CurrentManagedThreadId == _loopThreadId)
+                return 0;
+
             return Photino_App_Run();
+        }
 
         _started = true;
+        _loopThreadId = Environment.CurrentManagedThreadId;
         EnsureInitialized();
 
         var code = Photino_App_Run();

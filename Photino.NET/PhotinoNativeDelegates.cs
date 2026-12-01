@@ -16,8 +16,8 @@ public delegate void CppStateDelegate(IntPtr state);
 [UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
 public delegate void CppSizeDelegate(int width, int height, IntPtr state);
 
-[UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
-public delegate void CppMessageDelegate(string message, string uri, IntPtr state);
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+public delegate void CppMessageDelegate(IntPtr message, IntPtr uri, IntPtr state);
 
 /// <summary>Returns 1 to cancel the navigation, or to say the request was handled.</summary>
 [UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
@@ -52,12 +52,12 @@ public delegate void CppTrayDelegate(string id);
 [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
 public delegate void CppHotkeyDelegate();
 
-[UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
-public delegate IntPtr CppWebResourceRequestedDelegate(string url, string requestHeaders);
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+public delegate IntPtr CppWebResourceRequestedDelegate(IntPtr url, IntPtr requestHeaders);
 
 /// <summary>A scheme request with its method, headers and body, so a page can be served like an API.</summary>
-[UnmanagedFunctionPointer(CallingConvention.Cdecl, CharSet = CharSet.Unicode)]
-public delegate IntPtr CppResourceRequestedDelegate(ulong requestId, string url, string method, string requestHeaders,
+[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+public delegate IntPtr CppResourceRequestedDelegate(ulong requestId, IntPtr url, IntPtr method, IntPtr requestHeaders,
     IntPtr body, nuint bodyLength);
 
 /// <summary>
