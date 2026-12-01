@@ -285,9 +285,10 @@ public sealed class PhotinoApplication
     ///     <see cref="ShowNotification(string, string, string, object)" />. The button is supported on
     ///     Windows and Linux; on macOS the plain notification is shown instead.
     /// </summary>
-    public int ShowNotification(string title, string body, string? iconPath, object? state, string? buttonLabel)
+    public int ShowNotification(string title, string body, string? iconPath, object? state, string? buttonLabel,
+        string? inputPlaceholder = null, string? inputButtonLabel = null)
     {
-        if (string.IsNullOrEmpty(buttonLabel))
+        if (string.IsNullOrEmpty(buttonLabel) && string.IsNullOrEmpty(inputPlaceholder))
             return ShowNotification(title, body, iconPath, state);
 
         var parameters = new PhotinoNotificationShowParameters
@@ -297,9 +298,9 @@ public sealed class PhotinoApplication
             Title = title ?? "",
             Body = body ?? "",
             Icon = iconPath ?? "",
-            ButtonLabel = buttonLabel,
-            InputPlaceholder = "",
-            InputButtonLabel = ""
+            ButtonLabel = buttonLabel ?? "",
+            InputPlaceholder = inputPlaceholder ?? "",
+            InputButtonLabel = inputButtonLabel ?? ""
         };
 
         var size = Marshal.SizeOf<PhotinoNotificationShowParameters>();
