@@ -4,10 +4,8 @@ An **unofficial** fork of [Photino.NET](https://github.com/tryphotino/photino.NE
 wrapper for the Photino native ABI, built against the Rust implementation in
 [photino.Native.rs](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.Native.rs).
 
-It is not the official `Photino.NET` and it is not a fork of the official `Photino.Native`. This fork
-and that native library meet at the ABI only: the same exports, the same constructor struct, the same
-callbacks. The managed code here also uses exports the official library does not have, so the
-official `Photino.Native` package is not a substitute.
+This wrapper and the Rust library meet at the ABI: same exports, same constructor struct, same
+callbacks, plus exports the official `Photino.Native` lacks — so that package is no substitute.
 
 The target frameworks are `net8.0`, `net9.0`, `net10.0` and `net11.0`.
 
