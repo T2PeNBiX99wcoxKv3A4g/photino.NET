@@ -16,7 +16,7 @@
         <RepositoryUrl>https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs</RepositoryUrl>
         <Title>Photino.NET.Rs</Title>
         <RootNamespace>Photino.NET</RootNamespace>
-        <Version>4.4.5</Version>
+        <Version>4.4.6</Version>
     </PropertyGroup>
 
     <PropertyGroup>

@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.4.6](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/compare/v4.4.5..v4.4.6) - 2026-12-02
+
+### 📚 Documentation
+
+- Shorten the ABI compatibility note - ([798e70e](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/commit/798e70ecd7850d90dfb6e3e3658385958ec9e575))
+
+### Action
+
+- Update version and update `CHANGELOG.md` - ([77c1ab8](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/commit/77c1ab8d458013184d841cde4431f6dcb357d376))
+
+
 ## [4.4.5](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/compare/v4.4.4..v4.4.5) - 2026-12-01
 
 ### 🐛 Bug Fixes
