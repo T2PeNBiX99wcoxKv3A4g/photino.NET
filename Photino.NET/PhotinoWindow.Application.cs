@@ -68,6 +68,9 @@ public partial class PhotinoWindow
     /// <summary>Whether the native window has been created.</summary>
     public bool IsInitialized => _nativeInstance != IntPtr.Zero;
 
+    /// <summary>The handle the native side knows this window by, for calls that name a window.</summary>
+    internal IntPtr NativeInstance => _nativeInstance;
+
     /// <summary>
     ///     The window state, native-driven: a transition the platform really made is what it reports.
     /// </summary>

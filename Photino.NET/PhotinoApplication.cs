@@ -446,6 +446,14 @@ public sealed class PhotinoApplication
         if (window is not null)
             Register(window);
 
+        // The window that starts the loop owns it: the native side ends the process when that window
+        // is destroyed, and closing any other one only closes that window. Only the mode that names
+        // that window asks for this; the other modes are managed policy, so the loop has to outlive
+        // the first window there.
+        var owner = ShutdownMode == PhotinoShutdownMode.OnMainWindowClose
+            ? window?.NativeInstance ?? IntPtr.Zero
+            : IntPtr.Zero;
+
         if (_started)
         {
             // A second window is constructed and then asks to run. When the caller is the loop
@@ -454,14 +462,14 @@ public sealed class PhotinoApplication
             if (Environment.CurrentManagedThreadId == _loopThreadId)
                 return 0;
 
-            return Photino_App_Run();
+            return Photino_App_Run(owner);
         }
 
         _started = true;
         _loopThreadId = Environment.CurrentManagedThreadId;
         EnsureInitialized();
 
-        var code = Photino_App_Run();
+        var code = Photino_App_Run(owner);
 
         lock (_gate)
         {
