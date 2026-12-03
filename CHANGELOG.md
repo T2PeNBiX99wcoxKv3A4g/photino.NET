@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.4.7](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/compare/v4.4.6..v4.4.7) - 2026-12-03
+
+### 🐛 Bug Fixes
+
+- Name the loop-owning window when the application starts - ([90d8e41](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/commit/90d8e412f47692063ba772e70f82733a7f8333bb))
+
+### Action
+
+- Update version and update `CHANGELOG.md` - ([325d504](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/commit/325d504cddb0e7cd76afbebfc89c7c2072ad2565))
+
+
 ## [4.4.6](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/compare/v4.4.5..v4.4.6) - 2026-12-02
 
 ### 📚 Documentation
