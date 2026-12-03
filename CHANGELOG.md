@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.4.8](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/compare/v4.4.7..v4.4.8) - 2026-12-03
+
+### 📚 Documentation
+
+- Explain the shutdown modes and the helper-window trap - ([0c18f29](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/commit/0c18f290de69c1434c9ce05fdbda24beac0eadce))
+
+### Action
+
+- Update version and update `CHANGELOG.md` - ([c4c8235](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/commit/c4c8235b2ba5dcfa67c18317d708163083bb792d))
+
+
 ## [4.4.7](https://github.com/T2PeNBiX99wcoxKv3A4g/photino.NET.rs/compare/v4.4.6..v4.4.7) - 2026-12-03
 
 ### 🐛 Bug Fixes
