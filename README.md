@@ -69,6 +69,23 @@ return PhotinoApplication.Current.Run(window => window
     .Load("wwwroot/index.html"));
 ```
 
+## Shutdown modes
+
+`PhotinoApplication.ShutdownMode` decides when the loop ends. Every `PhotinoWindow` counts, so a
+window that is only ever hidden still keeps the application alive under the default.
+
+| Mode | Ends when | Fits |
+| --- | --- | --- |
+| `OnMainWindowClose` | the window that started the loop closes | One window is the application; a popup, a picker or a floating button is a helper that must not keep it resident. |
+| `OnLastWindowClose` (default) | the last window closes | The windows are peers: closing one hands over to another — a splash screen before the main window, a second document — so no single window is the application. |
+| `OnExplicitShutdown` | `PhotinoApplication.Shutdown()` is called | The process must outlive its windows, for example a background service that opens a window only on demand. |
+
+An application that keeps a helper window — a floating button, a popup that stays open — should set
+`OnMainWindowClose`. Under the default, "the last window closed" never arrives while that helper
+exists, and closing the main window leaves the process resident. Under `OnMainWindowClose` the
+window that runs the loop is also the one the native layer ends the process with, so destroying it
+is enough even when another window is still open.
+
 ## Build this repo
 
 - Windows 10+, macOS 10.15+, or Linux (tested on Ubuntu 18.04+).
